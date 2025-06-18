@@ -1,0 +1,144 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { AppSidebar } from "@/components/AppSidebar";
+import Dashboard from "./pages/Dashboard";
+import UserManagement from "./pages/UserManagement";
+import Messages from "./pages/Messages";
+import Advertisements from "./pages/Advertisements";
+import HarvestRequests from "./pages/HarvestRequests";
+import Login from "./pages/Login";
+import NotFound from "./pages/NotFound";
+import DriverManagement from "./pages/Driver";
+import ProductManagement from "./pages/productDetail";
+import FarmerDetails from "./pages/Farmerdetail";
+
+const queryClient = new QueryClient();
+
+const AppLayout = ({ children }: { children: React.ReactNode }) => (
+  <SidebarProvider>
+    <div className="min-h-screen flex w-full">
+      <AppSidebar />
+      <main className="flex-1 flex flex-col">
+        <header className="border-b px-6 py-3 bg-background">
+          <SidebarTrigger />
+        </header>
+        <div className="flex-1 p-6">{children}</div>
+      </main>
+    </div>
+  </SidebarProvider>
+);
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Dashboard />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/users"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <UserManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/messages"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Messages />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/advertisements"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Advertisements />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/driver-manage"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <DriverManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/advertisements"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Advertisements />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/products"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <ProductManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/farmers"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <FarmerDetails />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/harvest-requests"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <HarvestRequests />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
+
+export default App;

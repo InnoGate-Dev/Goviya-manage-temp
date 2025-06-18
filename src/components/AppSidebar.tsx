@@ -1,0 +1,151 @@
+import {
+  Users,
+  BarChart3,
+  MessageSquare,
+  Megaphone,
+  User,
+  LogOut,
+  Wheat,
+  Truck,
+  TruckIcon,
+  UserCheck2,
+  Tractor,
+  Trees,
+} from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+} from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+
+const menuItems = [
+  {
+    title: "Dashboard",
+    url: "/",
+    icon: BarChart3,
+  },
+  {
+    title: "User Management",
+    url: "/users",
+    icon: Users,
+    adminOnly: true,
+  },
+  {
+    title: "Messages",
+    url: "/messages",
+    icon: MessageSquare,
+  },
+  {
+    title: "Advertisements",
+    url: "/advertisements",
+    icon: Megaphone,
+  },
+  {
+    title: "Pickup Drivers",
+    url: "/driver-manage",
+    icon: User,
+  },
+  {
+    title: "Driver Allocation",
+    url: "/driver-allocation",
+    icon: TruckIcon,
+  },
+  {
+    title: "Farmer Details",
+    url: "/farmers",
+    icon: Tractor,
+  },
+  {
+    title: "Harvest Requests",
+    url: "/harvest-requests",
+    icon: Wheat,
+    adminOnly: true,
+  },
+  {
+    title: "Product",
+    url: "/products",
+    icon: Trees,
+    adminOnly: true,
+  },
+];
+
+export function AppSidebar() {
+  const { currentUser, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
+  return (
+    <Sidebar className="border-r">
+      <SidebarHeader className="p-4">
+        <div className="flex items-center gap-2">
+          <div className="h-8 w-8 bg-green-600 rounded-lg flex items-center justify-center">
+            <Tractor className="h-4 w-4 text-white" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-lg">GOVIYA Management</h2>
+            <p className="text-xs text-muted-foreground">System</p>
+          </div>
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItems.map((item) => {
+                if (item.adminOnly && currentUser?.role !== "admin") {
+                  return null;
+                }
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild>
+                      <a href={item.url} className="flex items-center gap-2">
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </a>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="p-4">
+        <div className="space-y-2">
+          <div className="text-sm">
+            <p className="font-medium">{currentUser?.username}</p>
+            <p className="text-xs text-muted-foreground capitalize">
+              {currentUser?.role?.replace("admin", "Admin ")}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLogout}
+            className="w-full justify-start"
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Logout
+          </Button>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

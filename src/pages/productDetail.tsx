@@ -7,7 +7,7 @@ import {
   ReceiptIndianRupee,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { CreateProduct, FetchProducts } from "@/util/productManutil";
+import { getAllProducts, createProducts } from "@/service/productService";
 
 // Product type definition
 interface ProductType {
@@ -62,7 +62,7 @@ const ProductManagement = () => {
     const fetchProducts = async () => {
       try {
         // Mock data for demonstration
-        const produts = await FetchProducts();
+        const produts = await getAllProducts();
         console.log(produts);
         setProducts(produts);
       } catch (error) {
@@ -88,7 +88,7 @@ const ProductManagement = () => {
         id: Date.now().toString(),
       };
 
-      const apiResponse = await CreateProduct({
+      const apiResponse = await createProducts({
         name: product.name,
         price: product.price.toString(),
         addedBy: product.addedby,

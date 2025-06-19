@@ -1,6 +1,6 @@
-
-import { useAuth } from '@/contexts/AuthContext';
-import { Navigate } from 'react-router-dom';
+// src/components/ProtectedRoute.tsx
+import { useAuth } from "@/contexts/AuthContext";
+import { Navigate } from "react-router-dom";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;

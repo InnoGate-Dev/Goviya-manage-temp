@@ -169,6 +169,7 @@ const DriverManagement = () => {
     }
   };
 
+  const userRole = sessionStorage.getItem("user-role");
   const toggleDriverStatus = (driverId: string) => {
     setDrivers(
       drivers.map((driver) =>
@@ -182,11 +183,7 @@ const DriverManagement = () => {
     );
     setActionMenuOpen(null);
   };
-
-  if (
-    effectiveCurrentUser?.role !== "admin" &&
-    effectiveCurrentUser?.role !== "supervisor"
-  ) {
+  if (userRole !== "admin" && userRole !== "supervisor") {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-lg shadow-md p-6 max-w-md w-full">

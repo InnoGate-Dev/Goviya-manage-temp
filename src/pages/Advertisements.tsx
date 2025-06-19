@@ -44,7 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FetchAds } from "@/util/Advertisementutil";
+import { getAllAds } from "@/service/advertisementServies";
 
 const Advertisements = () => {
   const { currentUser, token } = useAuth();
@@ -62,7 +62,7 @@ const Advertisements = () => {
   useEffect(() => {
     const loadAds = async () => {
       try {
-        const ads = await FetchAds(token);
+        const ads = await getAllAds();
         setAdvertisements(ads);
       } catch (err) {
         console.error("Error loading advertisements:", err);

@@ -18,7 +18,12 @@ interface UserType {
 
 // Auth context
 interface AuthContextType {
-  currentUser: UserType | null;
+  currentUser: {
+    id: string;
+    name: string;
+    username: string;
+    role: "admin" | "supervisor";
+  } | null;
 }
 
 const AuthContext = createContext<AuthContextType>({ currentUser: null });
@@ -68,8 +73,8 @@ const UserManagement = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const fetchedUsers = await getAllUsers();
-        setUsers(fetchedUsers);
+        // const fetchedUsers = await getAllUsers();
+        // setUsers(fetchedUsers);
       } catch (error) {
         console.error("Error fetching users:", error);
       } finally {

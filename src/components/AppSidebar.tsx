@@ -108,7 +108,10 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {menuItems.map((item) => {
-                if (item.adminOnly && currentUser?.role !== "admin") {
+                if (
+                  item.adminOnly &&
+                  sessionStorage.getItem("user-role") !== "admin"
+                ) {
                   return null;
                 }
                 return (

@@ -17,6 +17,7 @@ import NotFound from "./pages/NotFound";
 import DriverManagement from "./pages/Driver";
 import ProductManagement from "./pages/productDetail";
 import FarmerDetails from "./pages/Farmerdetail";
+import DriverAllocation from "./pages/DriverAllocation";
 
 const queryClient = new QueryClient();
 
@@ -109,6 +110,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <ProductManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/driver-allocation"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <DriverAllocation />
                   </AppLayout>
                 </ProtectedRoute>
               }

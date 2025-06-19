@@ -143,8 +143,8 @@ const ProductManagement = () => {
   };
 
   if (
-    effectiveCurrentUser?.role !== "admin" &&
-    effectiveCurrentUser?.role !== "supervisor"
+    sessionStorage.getItem("user-role") !== "admin" &&
+    sessionStorage.getItem("user-role") !== "supervisor"
   ) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">

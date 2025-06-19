@@ -11,6 +11,7 @@ import {
   UserCheck2,
   Tractor,
   Trees,
+  HelpCircle,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -41,9 +42,14 @@ const menuItems = [
     adminOnly: true,
   },
   {
-    title: "Messages",
+    title: "Ad Messages",
     url: "/messages",
     icon: MessageSquare,
+  },
+  {
+    title: "Help Desk",
+    url: "/help",
+    icon: HelpCircle,
   },
   {
     title: "Advertisements",

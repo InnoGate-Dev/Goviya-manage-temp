@@ -10,7 +10,6 @@ import {
   query,
   where,
 } from "firebase/firestore";
-import { v4 as uuidv4 } from "uuid";
 
 interface User {
   email: string;
@@ -18,6 +17,7 @@ interface User {
   role: string;
   user_id: string;
   usercategory: string;
+  createdby: string;
   createdAt?: Date;
 }
 
@@ -36,7 +36,13 @@ const generateUserId = (): string => {
 export const getAllUsers = async () => {
   try {
     const querySnapshot = await getDocs(collection(db, "admin_users"));
-    return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    return querySnapshot.docs.map((doc) => {
+      const data = doc.data();
+      const cleanedData = Object.fromEntries(
+        Object.entries(data).filter(([, v]) => v !== ""),
+      );
+      return { id: doc.id, ...cleanedData };
+    });
   } catch (error) {
     console.error("Error getting all users:", error);
     throw new Error("Failed to get all users");
@@ -59,6 +65,7 @@ export const createUser = async (
       role,
       user_id,
       usercategory: userCategory,
+      createdby: sessionStorage.getItem("admin-user-id"),
       createdAt: new Date(),
     };
 

@@ -18,6 +18,7 @@ import DriverManagement from "./pages/Driver";
 import ProductManagement from "./pages/productDetail";
 import FarmerDetails from "./pages/Farmerdetail";
 import DriverAllocation from "./pages/DriverAllocation";
+import Helpdesk from "./pages/Helpdesk";
 
 const queryClient = new QueryClient();
 
@@ -60,6 +61,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <UserManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/help"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Helpdesk />
                   </AppLayout>
                 </ProtectedRoute>
               }

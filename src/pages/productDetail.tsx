@@ -7,7 +7,12 @@ import {
   ReceiptIndianRupee,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { getAllProducts, createProducts } from "@/service/productService";
+import {
+  getAllProducts,
+  createProducts,
+  updateProducts,
+  deleteProducts,
+} from "@/service/productService";
 
 // Product type definition
 interface ProductType {
@@ -30,6 +35,7 @@ interface UserType {
 }
 
 const AuthContext = createContext<AuthContextType>({ currentUser: null });
+
 const parseProductPrice = (product: any): ProductType => ({
   ...product,
   price:
@@ -44,6 +50,8 @@ const ProductManagement = () => {
   const [products, setProducts] = useState<ProductType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [newProduct, setNewProduct] = useState({
     name: "",
@@ -55,16 +63,17 @@ const ProductManagement = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [productToDelete, setProductToDelete] = useState<string | null>(null);
+  const [productToDelete, setProductToDelete] = useState<ProductType | null>(
+    null,
+  );
   const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null);
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        // Mock data for demonstration
-        const produts = await getAllProducts();
-        console.log(produts);
-        setProducts(produts);
+        const fetchedProducts = await getAllProducts();
+        const parsedProducts = fetchedProducts.map(parseProductPrice);
+        setProducts(parsedProducts);
       } catch (error) {
         console.error("Error fetching products:", error);
       } finally {
@@ -82,27 +91,29 @@ const ProductManagement = () => {
 
     setIsCreating(true);
     try {
-      const product: ProductType = {
-        ...newProduct,
-        addedby: effectiveCurrentUser?.id || "unknown",
-        id: Date.now().toString(),
+      const productData = {
+        name: newProduct.name,
+        price: newProduct.price.toString(),
+        addedBy: sessionStorage.getItem("admin-user-id") || "unknown",
       };
 
-      const apiResponse = await createProducts({
-        name: product.name,
-        price: product.price.toString(),
-        addedBy: product.addedby,
-        id: product.id,
-      });
-      setProducts([...products, product]);
+      const newProductId = await createProducts(productData);
+
+      const createdProduct: ProductType = {
+        ...newProduct,
+        addedby: effectiveCurrentUser?.id || "unknown",
+        id: newProductId,
+      };
+
+      setProducts([...products, createdProduct]);
       setNewProduct({
         name: "",
         price: 0,
       });
       setIsDialogOpen(false);
-      console.log(apiResponse);
     } catch (error) {
       console.error("Error creating product:", error);
+      alert("Failed to create product. Please try again.");
     } finally {
       setIsCreating(false);
     }
@@ -114,31 +125,88 @@ const ProductManagement = () => {
   };
 
   const handleSaveChanges = () => {
-    if (!editProduct) return;
+    if (!editProduct || !editProduct.id) return;
 
-    setConfirmAction(() => () => {
-      setProducts(
-        products.map((product) =>
-          product.id === editProduct.id ? editProduct : product,
-        ),
-      );
-      setIsEditDialogOpen(false);
-      setIsConfirmDialogOpen(false);
-      setEditProduct(null);
+    setConfirmAction(() => async () => {
+      setIsUpdating(true);
+      try {
+        // Update in Firebase
+        await updateProducts(editProduct.id!, {
+          name: editProduct.name,
+          price: editProduct.price.toString(),
+        });
+
+        // Update local state
+        setProducts(
+          products.map((product) =>
+            product.id === editProduct.id ? editProduct : product,
+          ),
+        );
+
+        setIsEditDialogOpen(false);
+        setIsConfirmDialogOpen(false);
+        setEditProduct(null);
+      } catch (error) {
+        console.error("Error updating product:", error);
+        alert("Failed to update product. Please try again.");
+      } finally {
+        setIsUpdating(false);
+      }
     });
     setIsConfirmDialogOpen(true);
   };
 
-  const handleDeleteProduct = (productId: string) => {
-    setProductToDelete(productId);
+  const handleDeleteProduct = (product: ProductType) => {
+    setProductToDelete(product);
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDeleteProduct = () => {
-    if (productToDelete) {
-      setProducts(products.filter((product) => product.id !== productToDelete));
+  const confirmDeleteProduct = async () => {
+    if (!productToDelete || !productToDelete.id) return;
+
+    setIsDeleting(true);
+    try {
+      // Delete from Firebase
+      await deleteProducts(productToDelete.id);
+
+      // Update local state
+      setProducts(
+        products.filter((product) => product.id !== productToDelete.id),
+      );
+
       setIsDeleteDialogOpen(false);
       setProductToDelete(null);
+    } catch (error) {
+      console.error("Error deleting product:", error);
+      alert("Failed to delete product. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Quick price update function
+  const handleQuickPriceUpdate = async (
+    product: ProductType,
+    newPrice: number,
+  ) => {
+    if (!product.id || newPrice <= 0) return;
+
+    setIsUpdating(true);
+    try {
+      await updateProducts(product.id, {
+        price: newPrice.toString(),
+      });
+
+      setProducts(
+        products.map((p) =>
+          p.id === product.id ? { ...p, price: newPrice } : p,
+        ),
+      );
+    } catch (error) {
+      console.error("Error updating price:", error);
+      alert("Failed to update price. Please try again.");
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -201,7 +269,8 @@ const ProductManagement = () => {
               System Products
             </h2>
             <p className="text-gray-600 mt-1">
-              All products registered in the system.
+              All products registered in the system. Click on price to edit
+              quickly.
             </p>
           </div>
 
@@ -215,9 +284,6 @@ const ProductManagement = () => {
                   <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Price (LKR)
                   </th>
-                  {/* <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Added By
-                  </th> */}
                   <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
@@ -225,45 +291,30 @@ const ProductManagement = () => {
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {products.map((product) => (
-                  <tr key={product.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="font-medium text-gray-900">
-                        {product.name}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                      <div className="flex items-center">
-                        {product.price.toFixed(2)}
-                      </div>
-                    </td>
-                    {/* <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                      {product.addedby}
-                    </td> */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleEditProduct(product)}
-                          className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50 transition-colors"
-                          title="Edit product"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() =>
-                            product.id && handleDeleteProduct(product.id)
-                          }
-                          className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50 transition-colors"
-                          title="Delete product"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                  <ProductRow
+                    key={product.id}
+                    product={product}
+                    onEdit={handleEditProduct}
+                    onDelete={handleDeleteProduct}
+                    onQuickPriceUpdate={handleQuickPriceUpdate}
+                    isUpdating={isUpdating}
+                  />
                 ))}
               </tbody>
             </table>
           </div>
+
+          {products.length === 0 && (
+            <div className="text-center py-12">
+              <Package className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-medium text-gray-900">
+                No products
+              </h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Get started by creating a new product.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Add Product Dialog */}
@@ -384,10 +435,9 @@ const ProductManagement = () => {
                     htmlFor="edit-price"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Price
+                    Price (LKR)
                   </label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                     <input
                       id="edit-price"
                       type="number"
@@ -401,25 +451,10 @@ const ProductManagement = () => {
                         })
                       }
                       placeholder="0.00"
-                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-3 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     />
                   </div>
                 </div>
-
-                {/* <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Added By
-                  </label>
-                  <input
-                    type="text"
-                    value={editProduct.addedby}
-                    disabled
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500 cursor-not-allowed"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">
-                    This field cannot be modified
-                  </p>
-                </div> */}
               </div>
 
               <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
@@ -434,10 +469,12 @@ const ProductManagement = () => {
                 </button>
                 <button
                   onClick={handleSaveChanges}
-                  disabled={!editProduct.name || editProduct.price <= 0}
+                  disabled={
+                    !editProduct.name || editProduct.price <= 0 || isUpdating
+                  }
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-md transition-colors"
                 >
-                  Save Changes
+                  {isUpdating ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </div>
@@ -464,9 +501,10 @@ const ProductManagement = () => {
                   </button>
                   <button
                     onClick={() => confirmAction && confirmAction()}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors"
+                    disabled={isUpdating}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white rounded-md transition-colors"
                   >
-                    Confirm
+                    {isUpdating ? "Saving..." : "Confirm"}
                   </button>
                 </div>
               </div>
@@ -475,16 +513,18 @@ const ProductManagement = () => {
         )}
 
         {/* Delete Confirmation Dialog */}
-        {isDeleteDialogOpen && (
+        {isDeleteDialogOpen && productToDelete && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-lg shadow-xl max-w-sm w-full">
               <div className="p-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">
                   Confirm Delete
                 </h3>
-                <p className="text-gray-600 mb-6">
-                  Are you sure you want to delete this product? This action
-                  cannot be undone.
+                <p className="text-gray-600 mb-2">
+                  Are you sure you want to delete "{productToDelete.name}"?
+                </p>
+                <p className="text-gray-500 text-sm mb-6">
+                  This action cannot be undone.
                 </p>
                 <div className="flex justify-end gap-3">
                   <button
@@ -498,9 +538,10 @@ const ProductManagement = () => {
                   </button>
                   <button
                     onClick={confirmDeleteProduct}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md transition-colors"
+                    disabled={isDeleting}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-300 text-white rounded-md transition-colors"
                   >
-                    Delete
+                    {isDeleting ? "Deleting..." : "Delete"}
                   </button>
                 </div>
               </div>
@@ -509,6 +550,92 @@ const ProductManagement = () => {
         )}
       </div>
     </AuthContext.Provider>
+  );
+};
+
+// Separate component for product row with inline editing
+const ProductRow: React.FC<{
+  product: ProductType;
+  onEdit: (product: ProductType) => void;
+  onDelete: (product: ProductType) => void;
+  onQuickPriceUpdate: (product: ProductType, newPrice: number) => void;
+  isUpdating: boolean;
+}> = ({ product, onEdit, onDelete, onQuickPriceUpdate, isUpdating }) => {
+  const [isEditingPrice, setIsEditingPrice] = useState(false);
+  const [tempPrice, setTempPrice] = useState(product.price);
+
+  const handlePriceSubmit = () => {
+    if (tempPrice > 0 && tempPrice !== product.price) {
+      onQuickPriceUpdate(product, tempPrice);
+    }
+    setIsEditingPrice(false);
+  };
+
+  const handlePriceCancel = () => {
+    setTempPrice(product.price);
+    setIsEditingPrice(false);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      handlePriceSubmit();
+    } else if (e.key === "Escape") {
+      handlePriceCancel();
+    }
+  };
+
+  return (
+    <tr className="hover:bg-gray-50">
+      <td className="px-6 py-4 whitespace-nowrap">
+        <div className="font-medium text-gray-900">{product.name}</div>
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+        {isEditingPrice ? (
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={tempPrice}
+              onChange={(e) => setTempPrice(parseFloat(e.target.value) || 0)}
+              onKeyDown={handleKeyPress}
+              onBlur={handlePriceSubmit}
+              className="w-24 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              autoFocus
+            />
+          </div>
+        ) : (
+          <div
+            className="flex items-center cursor-pointer hover:bg-blue-50 rounded px-2 py-1 transition-colors"
+            onClick={() => setIsEditingPrice(true)}
+            title="Click to edit price"
+          >
+            <span>{product.price.toFixed(2)}</span>
+            <Edit className="h-3 w-3 ml-1 text-gray-400" />
+          </div>
+        )}
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap">
+        <div className="flex gap-2">
+          <button
+            onClick={() => onEdit(product)}
+            className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50 transition-colors"
+            title="Edit product"
+            disabled={isUpdating}
+          >
+            <Edit className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => onDelete(product)}
+            className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50 transition-colors"
+            title="Delete product"
+            disabled={isUpdating}
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </td>
+    </tr>
   );
 };
 

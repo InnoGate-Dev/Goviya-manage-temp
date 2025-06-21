@@ -8,20 +8,27 @@ import {
   CreditCard,
   Home,
 } from "lucide-react";
+import { getAllFarmerDetail } from "@/service/farmerdetail";
 
-// Farmer type definition based on your struct
 interface FarmerType {
-  farmer_id: string;
-  farmer_name: string;
-  farmer_email: string;
-  farmer_phone: string;
-  farmer_address: string;
-  farmer_city: string;
-  farmer_province: string;
+  id: string;
+  name: string;
+  email: string;
+  contact_number: string;
+  address: string;
+  district: string;
+  province: string;
   nic: string;
-  date_of_birth: string;
-  isactive: boolean;
-  pickuplocation: string;
+  dob: string;
+  is_active: boolean;
+  location: {
+    latitude: number;
+    longitude: number;
+  };
+  uid: string;
+  auth_provider: string;
+  created_at: string;
+  updated_at: string;
 }
 
 const FarmerDetails = () => {
@@ -30,56 +37,30 @@ const FarmerDetails = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProvince, setSelectedProvince] = useState("");
 
-  // Mock data - replace with your actual API call
   useEffect(() => {
     const fetchFarmers = async () => {
       try {
-        // Simulate API call
-        setTimeout(() => {
-          const mockFarmers: FarmerType[] = [
-            {
-              farmer_id: "F001",
-              farmer_name: "Kasun Perera",
-              farmer_email: "kasun.perera@email.com",
-              farmer_phone: "+94712345678",
-              farmer_address: "123 Main Street, Kandy",
-              farmer_city: "Kandy",
-              farmer_province: "Central Province",
-              nic: "199012345678",
-              date_of_birth: "1990-05-15",
-              isactive: true,
-              pickuplocation: "Kandy Market",
-            },
-            {
-              farmer_id: "F002",
-              farmer_name: "Nimal Silva",
-              farmer_email: "nimal.silva@email.com",
-              farmer_phone: "+94723456789",
-              farmer_address: "456 Farm Road, Galle",
-              farmer_city: "Galle",
-              farmer_province: "Southern Province",
-              nic: "198505123456",
-              date_of_birth: "1985-10-20",
-              isactive: true,
-              pickuplocation: "Galle Central",
-            },
-            {
-              farmer_id: "F003",
-              farmer_name: "Sunil Fernando",
-              farmer_email: "sunil.fernando@email.com",
-              farmer_phone: "+94734567890",
-              farmer_address: "789 Village Lane, Anuradhapura",
-              farmer_city: "Anuradhapura",
-              farmer_province: "North Central Province",
-              nic: "197801234567",
-              date_of_birth: "1978-12-03",
-              isactive: false,
-              pickuplocation: "Anuradhapura Junction",
-            },
-          ];
-          setFarmers(mockFarmers);
-          setIsLoading(false);
-        }, 1000);
+        const farmerDetails = await getAllFarmerDetail();
+        // Map the Firebase data to match our component structure
+        const mappedFarmers = farmerDetails.map((farmer: any) => ({
+          id: farmer.id,
+          name: farmer.name || "N/A",
+          email: farmer.email || "N/A",
+          contact_number: farmer.contact_number || "N/A",
+          address: farmer.address || "N/A",
+          district: farmer.district || "N/A",
+          province: farmer.province || "N/A",
+          nic: farmer.nic || "N/A",
+          dob: farmer.dob || "N/A",
+          is_active: farmer.is_active !== undefined ? farmer.is_active : true,
+          location: farmer.location || { latitude: 0, longitude: 0 },
+          uid: farmer.uid || "N/A",
+          auth_provider: farmer.auth_provider || "N/A",
+          created_at: farmer.created_at || "N/A",
+          updated_at: farmer.updated_at || "N/A",
+        }));
+        setFarmers(mappedFarmers);
+        setIsLoading(false);
       } catch (error) {
         console.error("Error fetching farmers:", error);
         setIsLoading(false);
@@ -92,25 +73,48 @@ const FarmerDetails = () => {
   // Filter farmers based on search term and province
   const filteredFarmers = farmers.filter((farmer) => {
     const matchesSearch =
-      farmer.farmer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      farmer.farmer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      farmer.farmer_email.toLowerCase().includes(searchTerm.toLowerCase());
+      farmer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      farmer.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      farmer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      farmer.nic.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesProvince =
-      !selectedProvince || farmer.farmer_province === selectedProvince;
+      !selectedProvince || farmer.province === selectedProvince;
     return matchesSearch && matchesProvince;
   });
 
   // Get unique provinces for filter
   const provinces = [
-    ...new Set(farmers.map((farmer) => farmer.farmer_province)),
+    ...new Set(
+      farmers.map((farmer) => farmer.province).filter((p) => p !== "N/A"),
+    ),
   ];
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    if (dateString === "N/A" || !dateString) return "N/A";
+    try {
+      return new Date(dateString).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+    } catch {
+      return dateString; // Return original if parsing fails
+    }
+  };
+
+  const formatTimestamp = (timestamp: string) => {
+    if (timestamp === "N/A" || !timestamp) return "N/A";
+    try {
+      return new Date(timestamp).toLocaleString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return timestamp;
+    }
   };
 
   if (isLoading) {
@@ -127,7 +131,7 @@ const FarmerDetails = () => {
   }
 
   return (
-    <div className="mx-auto">
+    <div className="mx-auto p-6">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
@@ -165,7 +169,7 @@ const FarmerDetails = () => {
                 Active Farmers
               </p>
               <p className="text-2xl font-bold text-gray-900">
-                {farmers.filter((f) => f.isactive).length}
+                {farmers.filter((f) => f.is_active).length}
               </p>
             </div>
           </div>
@@ -199,7 +203,7 @@ const FarmerDetails = () => {
             <input
               id="search"
               type="text"
-              placeholder="Search by name, ID, or email..."
+              placeholder="Search by name, ID, email, or NIC..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
@@ -257,20 +261,23 @@ const FarmerDetails = () => {
                   Personal Info
                 </th>
                 <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Account Info
+                </th>
+                <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Status
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
               {filteredFarmers.map((farmer) => (
-                <tr key={farmer.farmer_id} className="hover:bg-gray-50">
+                <tr key={farmer.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
                       <div className="font-semibold text-gray-900">
-                        {farmer.farmer_name}
+                        {farmer.name}
                       </div>
                       <div className="text-sm text-gray-500">
-                        ID: {farmer.farmer_id}
+                        ID: {farmer.id}
                       </div>
                     </div>
                   </td>
@@ -278,11 +285,11 @@ const FarmerDetails = () => {
                     <div className="space-y-1">
                       <div className="flex items-center text-sm text-gray-900">
                         <Mail className="h-4 w-4 text-gray-400 mr-2" />
-                        {farmer.farmer_email}
+                        {farmer.email}
                       </div>
                       <div className="flex items-center text-sm text-gray-900">
                         <Phone className="h-4 w-4 text-gray-400 mr-2" />
-                        {farmer.farmer_phone}
+                        {farmer.contact_number}
                       </div>
                     </div>
                   </td>
@@ -291,15 +298,24 @@ const FarmerDetails = () => {
                       <div className="flex items-center text-sm text-gray-900">
                         <Home className="h-4 w-4 text-gray-400 mr-2" />
                         <div>
-                          <div>{farmer.farmer_city}</div>
+                          <div>{farmer.district}</div>
                           <div className="text-xs text-gray-500">
-                            {farmer.farmer_province}
+                            {farmer.province}
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center text-sm text-gray-600">
                         <MapPin className="h-4 w-4 text-gray-400 mr-2" />
-                        {farmer.pickuplocation}
+                        <div className="text-xs">
+                          <div>{farmer.address}</div>
+                          {farmer.location.latitude !== 0 &&
+                            farmer.location.longitude !== 0 && (
+                              <div className="text-gray-400">
+                                {farmer.location.latitude.toFixed(6)},{" "}
+                                {farmer.location.longitude.toFixed(6)}
+                              </div>
+                            )}
+                        </div>
                       </div>
                     </div>
                   </td>
@@ -311,19 +327,35 @@ const FarmerDetails = () => {
                       </div>
                       <div className="flex items-center text-sm text-gray-600">
                         <Calendar className="h-4 w-4 text-gray-400 mr-2" />
-                        {formatDate(farmer.date_of_birth)}
+                        {formatDate(farmer.dob)}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="space-y-1 text-xs">
+                      <div className="text-gray-600">
+                        <span className="font-medium">Auth:</span>{" "}
+                        {farmer.auth_provider}
+                      </div>
+                      <div className="text-gray-600">
+                        <span className="font-medium">Created:</span>{" "}
+                        {formatTimestamp(farmer.created_at)}
+                      </div>
+                      <div className="text-gray-600">
+                        <span className="font-medium">Updated:</span>{" "}
+                        {formatTimestamp(farmer.updated_at)}
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
                       className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                        farmer.isactive
+                        farmer.is_active
                           ? "bg-green-100 text-green-800"
                           : "bg-red-100 text-red-800"
                       }`}
                     >
-                      {farmer.isactive ? "Active" : "Inactive"}
+                      {farmer.is_active ? "Active" : "Inactive"}
                     </span>
                   </td>
                 </tr>

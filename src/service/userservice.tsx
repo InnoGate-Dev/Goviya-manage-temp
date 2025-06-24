@@ -88,7 +88,9 @@ export const getUserByAuthUid = async (uid: string) => {
 
     // Query the admin_users collection where user_id matches the auth uid
     const usersRef = collection(db, "admin_users");
-    const q = query(usersRef, where("user_id", "==", uid));
+    console.log(usersRef);
+    const q = query(usersRef, where("id", "==", uid));
+    console.log(q);
     const querySnapshot = await getDocs(q);
 
     if (querySnapshot.empty) {

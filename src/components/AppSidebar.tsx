@@ -12,6 +12,7 @@ import {
   Tractor,
   Trees,
   HelpCircle,
+  Banknote,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -76,6 +77,11 @@ const menuItems = [
     url: "/harvest-requests",
     icon: Wheat,
     adminOnly: true,
+  },
+  {
+    title: "Farmer Bank Details",
+    url: "/farmers",
+    icon: Banknote,
   },
   {
     title: "Product",

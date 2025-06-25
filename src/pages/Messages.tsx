@@ -118,23 +118,6 @@ const Messages = () => {
     }
   };
 
-  const sendReply = (messageId) => {
-    if (!replyText.trim()) return;
-
-    // Here you would typically send the reply to Firebase
-    // You can add a function to save the reply to Firebase
-    console.log(`Reply sent to message ${messageId}:`, replyText);
-
-    // Clear the reply text
-    setReplyText("");
-
-    // Close dialog after sending
-    setIsDialogOpen(false);
-
-    // Optionally show a success message
-    alert("Reply sent successfully!");
-  };
-
   const formatTimestamp = (timestamp) => {
     if (!timestamp) return "N/A";
 

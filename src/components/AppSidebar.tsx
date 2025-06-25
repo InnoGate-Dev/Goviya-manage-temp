@@ -80,7 +80,7 @@ const menuItems = [
   },
   {
     title: "Farmer Bank Details",
-    url: "/farmers",
+    url: "/farmer-bank-details",
     icon: Banknote,
   },
   {

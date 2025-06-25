@@ -19,6 +19,7 @@ import ProductManagement from "./pages/productDetail";
 import FarmerDetails from "./pages/Farmerdetail";
 import DriverAllocation from "./pages/DriverAllocation";
 import Helpdesk from "./pages/Helpdesk";
+import FarmerBankDetails from "./pages/farmerBankdetail";
 
 const queryClient = new QueryClient();
 
@@ -141,6 +142,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <FarmerDetails />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/farmer-bank-details"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <FarmerBankDetails />
                   </AppLayout>
                 </ProtectedRoute>
               }

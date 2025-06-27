@@ -11,7 +11,6 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const Dashboard = () => {
   const { currentUser } = useAuth();
-
   return (
     <div className="space-y-6">
       <div>

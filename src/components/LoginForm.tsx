@@ -12,20 +12,25 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { User } from "lucide-react";
+import { login } from "@/service/authservice";
 
 export const LoginForm = () => {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { login, isLoading } = useAuth();
+  const { isLoading } = useAuth(); // ✅ FIXED
   const navigate = useNavigate();
+
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await login(username, password);
+      setError(null); // reset error
+      await login(email, password); // ✅ FIXED
       navigate("/");
-    } catch (error) {
-      console.error("Login failed:", error);
+    } catch (err: any) {
+      console.error("Login failed:", err.message);
+      setError("Invalid email or password");
     }
   };
 
@@ -44,13 +49,13 @@ export const LoginForm = () => {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
-                id="username"
-                type="text"
-                placeholder="Enter your username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                id="email"
+                type="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
@@ -65,11 +70,15 @@ export const LoginForm = () => {
                 required
               />
             </div>
+
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? "Signing in..." : "Sign In"}
             </Button>
+
+            {error && (
+              <p className="text-sm text-red-600 text-center mt-2">{error}</p>
+            )}
           </form>
-          <div className="mt-4 text-center text-sm text-muted-foreground"></div>
         </CardContent>
       </Card>
     </div>

@@ -35,7 +35,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Advertisement } from "@/types/user";
 import { useAuth } from "@/contexts/AuthContext";
 import { Plus, MoreHorizontal, Megaphone } from "lucide-react";
 import {
@@ -44,17 +43,36 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FetchAds } from "@/util/Advertisementutil";
+import {
+  getAllAds,
+  createAds,
+  updateAds,
+  deleteAds,
+} from "@/service/advertisementServies";
+
+// Updated interface to match Firebase data structure
+interface Advertisement {
+  id: string;
+  title: string;
+  description: string;
+  budget: string;
+  requiredAmount: string;
+  expectQual: string;
+  isAvailable: string;
+  dateTime: any; // Firebase timestamp
+}
 
 const Advertisements = () => {
-  const { currentUser, token } = useAuth();
+  const { currentUser } = useAuth();
   const [advertisements, setAdvertisements] = useState<Advertisement[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [newAd, setNewAd] = useState({
     title: "",
-    content: "",
-    type: "product" as Advertisement["type"],
+    description: "",
+    budget: "",
+    requiredAmount: "",
+    expectQual: "",
   });
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -62,7 +80,8 @@ const Advertisements = () => {
   useEffect(() => {
     const loadAds = async () => {
       try {
-        const ads = await FetchAds(token);
+        const ads = await getAllAds();
+        console.log(ads);
         setAdvertisements(ads);
       } catch (err) {
         console.error("Error loading advertisements:", err);
@@ -71,34 +90,80 @@ const Advertisements = () => {
       }
     };
     loadAds();
-  }, [token]);
+  }, []);
 
-  const handleAddAdvertisement = () => {
-    const advertisement: Advertisement = {
-      id: Date.now().toString(),
-      ...newAd,
-      status: "active",
-      createdBy: currentUser?.id || "",
-      createdAt: new Date(),
-    };
+  const handleAddAdvertisement = async () => {
+    try {
+      const advertisementData = {
+        ...newAd,
+        isAvailable: "true",
+        dateTime: new Date(),
+        createdBy: currentUser?.uid || "",
+      };
 
-    setAdvertisements([...advertisements, advertisement]);
-    setNewAd({ title: "", content: "", type: "product" });
-    setIsDialogOpen(false);
+      const newAdId = await createAds(advertisementData);
+
+      const advertisement: Advertisement = {
+        id: newAdId,
+        ...advertisementData,
+      };
+
+      setAdvertisements([...advertisements, advertisement]);
+      setNewAd({
+        title: "",
+        description: "",
+        budget: "",
+        requiredAmount: "",
+        expectQual: "",
+      });
+      setIsDialogOpen(false);
+    } catch (error) {
+      console.error("Error creating advertisement:", error);
+    }
   };
 
-  const toggleAdStatus = (adId: string) => {
-    setAdvertisements(
-      advertisements.map((ad) =>
-        ad.id === adId
-          ? { ...ad, status: ad.status === "active" ? "inactive" : "active" }
-          : ad,
-      ),
-    );
+  const toggleAdAvailability = async (adId: string) => {
+    try {
+      const ad = advertisements.find((a) => a.id === adId);
+      if (!ad) return;
+
+      const newAvailability = ad.isAvailable === "true" ? "false" : "true";
+      await updateAds(adId, { isAvailable: newAvailability });
+
+      setAdvertisements(
+        advertisements.map((ad) =>
+          ad.id === adId ? { ...ad, isAvailable: newAvailability } : ad,
+        ),
+      );
+    } catch (error) {
+      console.error("Error updating advertisement:", error);
+    }
   };
 
-  const deleteAdvertisement = (adId: string) => {
-    setAdvertisements(advertisements.filter((ad) => ad.id !== adId));
+  const deleteAdvertisement = async (adId: string) => {
+    try {
+      await deleteAds(adId);
+      setAdvertisements(advertisements.filter((ad) => ad.id !== adId));
+    } catch (error) {
+      console.error("Error deleting advertisement:", error);
+    }
+  };
+
+  // Helper function to format date
+  const formatDate = (dateTime: any) => {
+    try {
+      if (dateTime?.toDate) {
+        // Firebase timestamp
+        return dateTime.toDate().toLocaleDateString();
+      } else if (dateTime instanceof Date) {
+        return dateTime.toLocaleDateString();
+      } else if (typeof dateTime === "string") {
+        return new Date(dateTime).toLocaleDateString();
+      }
+      return "N/A";
+    } catch (error) {
+      return "N/A";
+    }
   };
 
   if (loading) return <p>Loading advertisements...</p>;
@@ -109,7 +174,7 @@ const Advertisements = () => {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Advertisements</h1>
           <p className="text-muted-foreground">
-            Manage announcements, products, and services for farmers.
+            Manage product requests and offers for farmers.
           </p>
         </div>
 
@@ -140,33 +205,48 @@ const Advertisements = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="type">Type</Label>
-                <Select
-                  value={newAd.type}
-                  onValueChange={(value: Advertisement["type"]) =>
-                    setNewAd({ ...newAd, type: value })
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  value={newAd.description}
+                  onChange={(e) =>
+                    setNewAd({ ...newAd, description: e.target.value })
                   }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="product">Product</SelectItem>
-                    <SelectItem value="service">Service</SelectItem>
-                    <SelectItem value="announcement">Announcement</SelectItem>
-                  </SelectContent>
-                </Select>
+                  placeholder="Enter advertisement description"
+                  rows={4}
+                />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="content">Content</Label>
-                <Textarea
-                  id="content"
-                  value={newAd.content}
+                <Label htmlFor="budget">Budget Per Kg (LKR)</Label>
+                <Input
+                  id="budget"
+                  value={newAd.budget}
                   onChange={(e) =>
-                    setNewAd({ ...newAd, content: e.target.value })
+                    setNewAd({ ...newAd, budget: e.target.value })
                   }
-                  placeholder="Enter advertisement content"
-                  rows={4}
+                  placeholder="e.g., 200 LKR / kg"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="requiredAmount">Required Amount (Kg)</Label>
+                <Input
+                  id="requiredAmount"
+                  value={newAd.requiredAmount}
+                  onChange={(e) =>
+                    setNewAd({ ...newAd, requiredAmount: e.target.value })
+                  }
+                  placeholder="e.g., 300"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="expectQual">Expected Quality</Label>
+                <Input
+                  id="expectQual"
+                  value={newAd.expectQual}
+                  onChange={(e) =>
+                    setNewAd({ ...newAd, expectQual: e.target.value })
+                  }
+                  placeholder="e.g., Export quality"
                 />
               </div>
             </div>
@@ -176,7 +256,7 @@ const Advertisements = () => {
               </Button>
               <Button
                 onClick={handleAddAdvertisement}
-                disabled={!newAd.title || !newAd.content}
+                disabled={!newAd.title || !newAd.description}
               >
                 Create Advertisement
               </Button>
@@ -189,7 +269,7 @@ const Advertisements = () => {
         <CardHeader>
           <CardTitle>All Advertisements</CardTitle>
           <CardDescription>
-            Manage all advertisements in the system.
+            Manage all product requests and offers in the system.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -197,9 +277,12 @@ const Advertisements = () => {
             <TableHeader>
               <TableRow>
                 <TableHead>Title</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Created</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Budget</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Quality</TableHead>
+                <TableHead>Available</TableHead>
+                <TableHead>Date</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -207,34 +290,28 @@ const Advertisements = () => {
               {advertisements.map((ad) => (
                 <TableRow key={ad.id}>
                   <TableCell>
-                    <div>
-                      <div className="font-medium">{ad.title}</div>
-                      <div className="text-sm text-muted-foreground truncate max-w-xs">
-                        {ad.content}
-                      </div>
+                    <div className="font-medium">{ad.title}</div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-sm text-muted-foreground truncate max-w-xs">
+                      {ad.description}
                     </div>
                   </TableCell>
+                  <TableCell>{ad.budget}</TableCell>
+                  <TableCell>{ad.requiredAmount}</TableCell>
+                  <TableCell>{ad.expectQual}</TableCell>
                   <TableCell>
                     <Badge
                       variant={
-                        ad.type === "product"
-                          ? "default"
-                          : ad.type === "service"
-                            ? "secondary"
-                            : "outline"
+                        ad.isAvailable === "true" ? "default" : "secondary"
                       }
                     >
-                      {ad.type}
+                      {ad.isAvailable === "true"
+                        ? "Available"
+                        : "Not Available"}
                     </Badge>
                   </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={ad.status === "active" ? "default" : "secondary"}
-                    >
-                      {ad.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{ad.createdAt.toLocaleDateString()}</TableCell>
+                  <TableCell>{formatDate(ad.dateTime)}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -243,8 +320,12 @@ const Advertisements = () => {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => toggleAdStatus(ad.id)}>
-                          {ad.status === "active" ? "Deactivate" : "Activate"}
+                        <DropdownMenuItem
+                          onClick={() => toggleAdAvailability(ad.id)}
+                        >
+                          {ad.isAvailable === "true"
+                            ? "Mark Unavailable"
+                            : "Mark Available"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => deleteAdvertisement(ad.id)}

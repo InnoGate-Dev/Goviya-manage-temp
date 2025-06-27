@@ -17,6 +17,9 @@ import NotFound from "./pages/NotFound";
 import DriverManagement from "./pages/Driver";
 import ProductManagement from "./pages/productDetail";
 import FarmerDetails from "./pages/Farmerdetail";
+import DriverAllocation from "./pages/DriverAllocation";
+import Helpdesk from "./pages/Helpdesk";
+import FarmerBankDetails from "./pages/farmerBankdetail";
 
 const queryClient = new QueryClient();
 
@@ -59,6 +62,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <UserManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/help"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Helpdesk />
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -114,11 +127,31 @@ const App = () => (
               }
             />
             <Route
+              path="/driver-allocation"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <DriverAllocation />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/farmers"
               element={
                 <ProtectedRoute>
                   <AppLayout>
                     <FarmerDetails />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/farmer-bank-details"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <FarmerBankDetails />
                   </AppLayout>
                 </ProtectedRoute>
               }

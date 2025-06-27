@@ -11,6 +11,8 @@ import {
   UserCheck2,
   Tractor,
   Trees,
+  HelpCircle,
+  Banknote,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -41,9 +43,14 @@ const menuItems = [
     adminOnly: true,
   },
   {
-    title: "Messages",
+    title: "Ad Messages",
     url: "/messages",
     icon: MessageSquare,
+  },
+  {
+    title: "Help Desk",
+    url: "/help",
+    icon: HelpCircle,
   },
   {
     title: "Advertisements",
@@ -70,6 +77,11 @@ const menuItems = [
     url: "/harvest-requests",
     icon: Wheat,
     adminOnly: true,
+  },
+  {
+    title: "Farmer Bank Details",
+    url: "/farmer-bank-details",
+    icon: Banknote,
   },
   {
     title: "Product",
@@ -108,7 +120,10 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {menuItems.map((item) => {
-                if (item.adminOnly && currentUser?.role !== "admin") {
+                if (
+                  item.adminOnly &&
+                  sessionStorage.getItem("user-role") !== "admin"
+                ) {
                   return null;
                 }
                 return (

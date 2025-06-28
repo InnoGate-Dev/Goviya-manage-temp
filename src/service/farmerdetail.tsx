@@ -1,5 +1,5 @@
 import { db } from "../firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 
 export const getAllFarmerDetail = async () => {
   const querySnapshot = await getDocs(collection(db, "user_data"));
@@ -7,6 +7,18 @@ export const getAllFarmerDetail = async () => {
 };
 
 export const getfarmerdeatailbyId = async (id: string) => {
-  const querySnapshot = await getDocs(collection(db, "user_data", id));
-  return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  try {
+    const docRef = doc(db, "user_data", id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      return { id: docSnap.id, ...docSnap.data() };
+    } else {
+      console.log("No farmer found with ID:", id);
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching farmer details:", error);
+    throw error;
+  }
 };

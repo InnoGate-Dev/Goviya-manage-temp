@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { type HarvestRequest } from "@/types/user";
+
 import {
   Wheat,
   CheckCircle,
@@ -34,67 +34,97 @@ import {
   Clock,
   Calendar,
   Weight,
+  Receipt,
+  Hash,
+  DollarSign,
+  MapPin,
+  User,
+  Phone,
+  Mail,
 } from "lucide-react";
+import { getAllHarvestNotifications } from "@/service/harvestrequest";
+
+interface Product {
+  amount: number;
+  productName: string;
+}
+
+interface PickupLocation {
+  type: string;
+  isDefault: boolean;
+  default_pickup_address?: string;
+  latitude?: number;
+  longitude?: number;
+  accuracy?: number;
+}
+
+interface FarmerDetails {
+  id: string;
+  name: string;
+  email: string;
+  contact_number: string;
+  address: string;
+  district: string;
+  province: string;
+  nic: string;
+  location: {
+    latitude: number;
+    longitude: number;
+  };
+}
+
+interface HarvestNotification {
+  id: string;
+  farmer_id: string;
+  farmerDetails: FarmerDetails;
+  created_at: any; // Firestore Timestamp
+  isActive: boolean;
+  isComplete: boolean;
+  notes: string;
+  pickup_location: PickupLocation;
+  price: number;
+  products: Product[];
+  referenceNumber: string;
+  status: string;
+}
 
 const HarvestRequests = () => {
-  const [requests, setRequests] = useState<HarvestRequest[]>([
-    {
-      id: "1",
-      farmerId: "f1",
-      farmerName: "Robert Johnson",
-      cropType: "Rice",
-      quantity: 2500,
-      requestedDate: new Date("2024-01-25"),
-      status: "pending",
-    },
-    {
-      id: "2",
-      farmerId: "f2",
-      farmerName: "Maria Garcia",
-      cropType: "Tomatoes",
-      quantity: 1800,
-      requestedDate: new Date("2024-01-28"),
-      status: "approved",
-    },
-    {
-      id: "3",
-      farmerId: "f3",
-      farmerName: "David Chen",
-      cropType: "Corn",
-      quantity: 3200,
-      requestedDate: new Date("2024-01-30"),
-      status: "pending",
-    },
-    {
-      id: "4",
-      farmerId: "f4",
-      farmerName: "Sarah Williams",
-      cropType: "Wheat",
-      quantity: 1500,
-      requestedDate: new Date("2024-01-22"),
-      status: "rejected",
-    },
-  ]);
-
-  const [selectedRequest, setSelectedRequest] = useState<HarvestRequest | null>(
-    null,
-  );
+  const [notifications, setNotifications] = useState<HarvestNotification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedRequest, setSelectedRequest] =
+    useState<HarvestNotification | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
 
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        setLoading(true);
+        const data = await getAllHarvestNotifications();
+        setNotifications(data || []);
+      } catch (error) {
+        console.error("Error fetching harvest notifications:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchNotifications();
+  }, []);
+
   const approveRequest = (requestId: string) => {
-    setRequests(
-      requests.map((req) =>
-        req.id === requestId ? { ...req, status: "approved" } : req,
+    setNotifications(
+      notifications.map((req) =>
+        req.id === requestId ? { ...req, status: "Approved" } : req,
       ),
     );
     console.log(`Harvest request ${requestId} approved`);
   };
 
   const rejectRequest = (requestId: string, reason?: string) => {
-    setRequests(
-      requests.map((req) =>
-        req.id === requestId ? { ...req, status: "rejected" } : req,
+    setNotifications(
+      notifications.map((req) =>
+        req.id === requestId ? { ...req, status: "Rejected" } : req,
       ),
     );
     console.log(
@@ -104,7 +134,8 @@ const HarvestRequests = () => {
   };
 
   const getStatusIcon = (status: string) => {
-    switch (status) {
+    const lowerStatus = status.toLowerCase();
+    switch (lowerStatus) {
       case "approved":
         return <CheckCircle className="h-4 w-4 text-green-500" />;
       case "rejected":
@@ -115,7 +146,8 @@ const HarvestRequests = () => {
   };
 
   const getStatusVariant = (status: string) => {
-    switch (status) {
+    const lowerStatus = status.toLowerCase();
+    switch (lowerStatus) {
       case "approved":
         return "default" as const;
       case "rejected":
@@ -124,6 +156,46 @@ const HarvestRequests = () => {
         return "secondary" as const;
     }
   };
+
+  const getTotalQuantity = () => {
+    return notifications.reduce((total, notification) => {
+      return (
+        total +
+        notification.products.reduce((sum, product) => sum + product.amount, 0)
+      );
+    }, 0);
+  };
+
+  const getTotalValue = () => {
+    return notifications.reduce(
+      (total, notification) => total + (notification.price || 0),
+      0,
+    );
+  };
+
+  const getPickupLocationDisplay = (pickupLocation: PickupLocation) => {
+    if (pickupLocation.type === "address") {
+      return pickupLocation.default_pickup_address || "Custom Address";
+    } else if (pickupLocation.type === "coordinates") {
+      return `Coordinates: ${pickupLocation.latitude?.toFixed(6)}, ${pickupLocation.longitude?.toFixed(6)}`;
+    }
+    return "Not specified";
+  };
+
+  const formatDate = (timestamp: any) => {
+    if (timestamp && timestamp.toDate) {
+      return timestamp.toDate().toLocaleDateString();
+    }
+    return "N/A";
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-lg">Loading harvest requests...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -144,7 +216,11 @@ const HarvestRequests = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {requests.filter((r) => r.status === "pending").length}
+              {
+                notifications.filter(
+                  (r) => r.status.toLowerCase() === "pending",
+                ).length
+              }
             </div>
           </CardContent>
         </Card>
@@ -156,19 +232,11 @@ const HarvestRequests = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {requests.filter((r) => r.status === "approved").length}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Rejected</CardTitle>
-            <XCircle className="h-4 w-4 text-red-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {requests.filter((r) => r.status === "rejected").length}
+              {
+                notifications.filter(
+                  (r) => r.status.toLowerCase() === "approved",
+                ).length
+              }
             </div>
           </CardContent>
         </Card>
@@ -182,10 +250,19 @@ const HarvestRequests = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {requests
-                .reduce((sum, r) => sum + r.quantity, 0)
-                .toLocaleString()}
-              kg
+              {getTotalQuantity().toLocaleString()} kg
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Value</CardTitle>
+            <DollarSign className="h-4 w-4 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              ${getTotalValue().toLocaleString()}
             </div>
           </CardContent>
         </Card>
@@ -202,134 +279,285 @@ const HarvestRequests = () => {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Reference #</TableHead>
                 <TableHead>Farmer</TableHead>
-                <TableHead>Crop Type</TableHead>
-                <TableHead>Quantity (kg)</TableHead>
-                <TableHead>Requested Date</TableHead>
+                <TableHead>Products</TableHead>
+                <TableHead>Total Quantity</TableHead>
+                <TableHead>Total Amount</TableHead>
+                <TableHead>Date</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {requests.map((request) => (
-                <TableRow key={request.id}>
+              {notifications.map((notification) => (
+                <TableRow key={notification.id}>
+                  <TableCell className="font-mono text-sm">
+                    <div className="flex items-center gap-2">
+                      <Hash className="h-4 w-4 text-gray-500" />
+                      {notification.referenceNumber ||
+                        notification.id.slice(0, 8)}
+                    </div>
+                  </TableCell>
                   <TableCell className="font-medium">
-                    {request.farmerName}
+                    {notification.farmerDetails?.name || "Unknown Farmer"}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Wheat className="h-4 w-4 text-green-600" />
-                      {request.cropType}
+                      {notification.products.length} item
+                      {notification.products.length > 1 ? "s" : ""}
                     </div>
                   </TableCell>
-                  <TableCell>{request.quantity.toLocaleString()}</TableCell>
+                  <TableCell>
+                    {notification.products
+                      .reduce((sum, p) => sum + p.amount, 0)
+                      .toLocaleString()}{" "}
+                    kg
+                  </TableCell>
+                  <TableCell className="font-medium text-green-600">
+                    ${(notification.price || 0).toLocaleString()}
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-blue-600" />
-                      {request.requestedDate.toLocaleDateString()}
+                      {formatDate(notification.created_at)}
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {getStatusIcon(request.status)}
-                      <Badge variant={getStatusVariant(request.status)}>
-                        {request.status}
+                      {getStatusIcon(notification.status)}
+                      <Badge variant={getStatusVariant(notification.status)}>
+                        {notification.status}
                       </Badge>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex gap-2">
-                      <Dialog
-                        open={isDialogOpen}
-                        onOpenChange={setIsDialogOpen}
-                      >
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedRequest(request);
-                              setIsDialogOpen(true);
-                            }}
-                          >
-                            View
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                          <DialogHeader>
-                            <DialogTitle>Harvest Request Details</DialogTitle>
-                            <DialogDescription>
-                              Request from {selectedRequest?.farmerName} •{" "}
-                              {selectedRequest?.requestedDate.toLocaleDateString()}
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
-                              <div>
-                                <Label className="text-sm font-medium">
-                                  Farmer Name
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                  {selectedRequest?.farmerName}
-                                </p>
-                              </div>
-                              <div>
-                                <Label className="text-sm font-medium">
-                                  Crop Type
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                  {selectedRequest?.cropType}
-                                </p>
-                              </div>
-                              <div>
-                                <Label className="text-sm font-medium">
-                                  Quantity
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                  {selectedRequest?.quantity.toLocaleString()}{" "}
-                                  kg
-                                </p>
-                              </div>
-                              <div>
-                                <Label className="text-sm font-medium">
-                                  Requested Date
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                  {selectedRequest?.requestedDate.toLocaleDateString()}
-                                </p>
-                              </div>
-                              <div>
-                                <Label className="text-sm font-medium">
-                                  Current Status
-                                </Label>
-                                <div className="flex items-center gap-2 mt-1">
-                                  {selectedRequest &&
-                                    getStatusIcon(selectedRequest.status)}
-                                  <Badge
-                                    variant={
-                                      selectedRequest
-                                        ? getStatusVariant(
-                                            selectedRequest.status,
-                                          )
-                                        : "secondary"
-                                    }
-                                  >
-                                    {selectedRequest?.status}
-                                  </Badge>
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedRequest(notification);
+                            setIsDialogOpen(true);
+                          }}
+                          className="flex items-center gap-2"
+                        >
+                          <Receipt className="h-4 w-4" />
+                          View Details
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle className="flex items-center gap-2">
+                            <Receipt className="h-5 w-5" />
+                            Harvest Request Details
+                          </DialogTitle>
+                          <DialogDescription>
+                            Request details for{" "}
+                            {selectedRequest?.referenceNumber ||
+                              selectedRequest?.id}
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        {selectedRequest && (
+                          <div className="space-y-6">
+                            {/* Header Information */}
+                            <div className="bg-gray-50 p-4 rounded-lg">
+                              <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                  <h3 className="font-semibold text-lg mb-2">
+                                    Request Information
+                                  </h3>
+                                  <div className="space-y-1">
+                                    <div className="flex items-center gap-2">
+                                      <Hash className="h-4 w-4 text-gray-500" />
+                                      <span className="font-mono text-sm">
+                                        {selectedRequest.referenceNumber ||
+                                          selectedRequest.id}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Calendar className="h-4 w-4 text-gray-500" />
+                                      <span className="text-sm">
+                                        {formatDate(selectedRequest.created_at)}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2 mt-2">
+                                      {getStatusIcon(selectedRequest.status)}
+                                      <Badge
+                                        variant={getStatusVariant(
+                                          selectedRequest.status,
+                                        )}
+                                      >
+                                        {selectedRequest.status.toUpperCase()}
+                                      </Badge>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <h3 className="font-semibold text-lg mb-2">
+                                    Farmer Details
+                                  </h3>
+                                  {selectedRequest.farmerDetails ? (
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-2">
+                                        <User className="h-4 w-4 text-gray-500" />
+                                        <span className="font-medium">
+                                          {selectedRequest.farmerDetails.name}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <Mail className="h-4 w-4 text-gray-500" />
+                                        <span className="text-sm text-gray-600">
+                                          {selectedRequest.farmerDetails.email}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <Phone className="h-4 w-4 text-gray-500" />
+                                        <span className="text-sm text-gray-600">
+                                          {
+                                            selectedRequest.farmerDetails
+                                              .contact_number
+                                          }
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <MapPin className="h-4 w-4 text-gray-500" />
+                                        <span className="text-sm text-gray-600">
+                                          {
+                                            selectedRequest.farmerDetails
+                                              .address
+                                          }
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm text-gray-500">
+                                      No farmer details available
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                             </div>
 
-                            {selectedRequest?.status === "pending" && (
+                            {/* Pickup Location */}
+                            <div className="bg-blue-50 p-4 rounded-lg">
+                              <h3 className="font-semibold text-lg mb-2">
+                                Pickup Location
+                              </h3>
+                              <div className="flex items-center gap-2">
+                                <MapPin className="h-4 w-4 text-blue-600" />
+                                <span className="text-sm">
+                                  {getPickupLocationDisplay(
+                                    selectedRequest.pickup_location,
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Products Table */}
+                            <div>
+                              <h3 className="font-semibold text-lg mb-3">
+                                Product Details
+                              </h3>
+                              <div className="border rounded-lg overflow-hidden">
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow className="bg-gray-50">
+                                      <TableHead className="w-[50px]">
+                                        #
+                                      </TableHead>
+                                      <TableHead>Product Name</TableHead>
+                                      <TableHead className="text-right">
+                                        Quantity (kg)
+                                      </TableHead>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    {selectedRequest.products.map(
+                                      (product, index) => (
+                                        <TableRow key={index}>
+                                          <TableCell className="font-medium">
+                                            {index + 1}
+                                          </TableCell>
+                                          <TableCell>
+                                            <div className="flex items-center gap-2">
+                                              <Wheat className="h-4 w-4 text-green-600" />
+                                              {product.productName}
+                                            </div>
+                                          </TableCell>
+                                          <TableCell className="text-right">
+                                            {product.amount.toLocaleString()} kg
+                                          </TableCell>
+                                        </TableRow>
+                                      ),
+                                    )}
+                                  </TableBody>
+                                </Table>
+                              </div>
+                            </div>
+
+                            {/* Notes */}
+                            {selectedRequest.notes && (
+                              <div className="bg-yellow-50 p-4 rounded-lg">
+                                <h3 className="font-semibold text-lg mb-2">
+                                  Notes
+                                </h3>
+                                <p className="text-sm">
+                                  {selectedRequest.notes}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Summary */}
+                            <div className="bg-gray-50 p-4 rounded-lg">
+                              <div className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm">
+                                    Total Quantity:
+                                  </span>
+                                  <span className="font-medium">
+                                    {selectedRequest.products
+                                      .reduce((sum, p) => sum + p.amount, 0)
+                                      .toLocaleString()}{" "}
+                                    kg
+                                  </span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm">
+                                    Number of Products:
+                                  </span>
+                                  <span className="font-medium">
+                                    {selectedRequest.products.length}
+                                  </span>
+                                </div>
+                                <div className="border-t my-2"></div>
+                                <div className="flex justify-between items-center text-lg font-bold">
+                                  <span>Total Amount:</span>
+                                  <span className="text-green-600">
+                                    $
+                                    {(
+                                      selectedRequest.price || 0
+                                    ).toLocaleString()}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Actions */}
+                            {selectedRequest.status.toLowerCase() ===
+                              "pending" && (
                               <div className="border-t pt-4">
                                 <Label className="text-sm font-medium mb-3 block">
-                                  Actions
+                                  Request Actions
                                 </Label>
                                 <div className="flex gap-2">
                                   <Button
                                     onClick={() => {
-                                      selectedRequest &&
-                                        approveRequest(selectedRequest.id);
+                                      approveRequest(selectedRequest.id);
                                       setIsDialogOpen(false);
                                     }}
                                     className="flex items-center gap-2"
@@ -354,7 +582,10 @@ const HarvestRequests = () => {
                                         </DialogTitle>
                                         <DialogDescription>
                                           Please provide a reason for rejecting
-                                          this harvest request.
+                                          request{" "}
+                                          {selectedRequest.referenceNumber ||
+                                            selectedRequest.id}
+                                          .
                                         </DialogDescription>
                                       </DialogHeader>
                                       <div className="space-y-4">
@@ -375,11 +606,10 @@ const HarvestRequests = () => {
                                         <div className="flex gap-2">
                                           <Button
                                             onClick={() => {
-                                              selectedRequest &&
-                                                rejectRequest(
-                                                  selectedRequest.id,
-                                                  rejectionReason,
-                                                );
+                                              rejectRequest(
+                                                selectedRequest.id,
+                                                rejectionReason,
+                                              );
                                               setIsDialogOpen(false);
                                             }}
                                             variant="destructive"
@@ -399,14 +629,20 @@ const HarvestRequests = () => {
                               </div>
                             )}
                           </div>
-                        </DialogContent>
-                      </Dialog>
-                    </div>
+                        )}
+                      </DialogContent>
+                    </Dialog>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+
+          {notifications.length === 0 && (
+            <div className="text-center py-8 text-gray-500">
+              No harvest requests found.
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

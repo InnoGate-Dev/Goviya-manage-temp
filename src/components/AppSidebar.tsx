@@ -13,6 +13,7 @@ import {
   Trees,
   HelpCircle,
   Banknote,
+  Box,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -88,6 +89,11 @@ const menuItems = [
     url: "/products",
     icon: Trees,
     adminOnly: true,
+  },
+  {
+    title: "Stock",
+    url: "/stock",
+    icon: Box,
   },
 ];
 

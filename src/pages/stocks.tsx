@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Package,
   Edit2,
@@ -10,68 +10,55 @@ import {
   TrendingDown,
   AlertTriangle,
 } from "lucide-react";
+import { Getstock, UpdateStock } from "@/service/stockMannagere";
 
-// Mock Firebase functions - replace with actual Firebase imports
-const mockFirebase = {
-  // Replace with: import { collection, getDocs, doc, updateDoc } from 'firebase/firestore';
-  // Replace with: import { db } from './firebase-config';
-
-  async getProducts() {
-    // Mock data - replace with actual Firebase query
-    return [
-      { id: "1", name: "Rice", stock: 150.5 },
-      { id: "2", name: "Wheat Flour", stock: 75.2 },
-      { id: "3", name: "Sugar", stock: 200.0 },
-      { id: "4", name: "Lentils", stock: 85.7 },
-      { id: "5", name: "Cooking Oil", stock: 45.3 },
-      { id: "6", name: "Salt", stock: 120.0 },
-      { id: "7", name: "Black Pepper", stock: 12.5 },
-      { id: "8", name: "Tomatoes", stock: 8.2 },
-      { id: "9", name: "Onions", stock: 95.0 },
-      { id: "10", name: "Potatoes", stock: 180.5 },
-    ];
-  },
-
-  async updateProductStock(productId, newStock) {
-    // Mock update - replace with actual Firebase update
-    console.log(`Updating product ${productId} stock to ${newStock} kg`);
-    return new Promise((resolve) => setTimeout(resolve, 500));
-  },
-};
+interface StockItem {
+  id: string;
+  productId: string;
+  stockAmount: number;
+  productName: string;
+}
 
 export default function ProductStockManager() {
-  const [products, setProducts] = useState([]);
+  const [stocks, setStocks] = useState<StockItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [editingId, setEditingId] = useState(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [editStock, setEditStock] = useState("");
   const [updating, setUpdating] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Fetch products from Firebase
-  useEffect(() => {
-    loadProducts();
+  // Auto-dismiss message after 5 seconds
+  const showMessage = useCallback((type: string, text: string) => {
+    setMessage({ type, text });
+
+    setTimeout(() => {
+      setMessage({ type: "", text: "" });
+    }, 1000);
   }, []);
 
-  const loadProducts = async () => {
-    try {
-      setLoading(true);
-      const productsData = await mockFirebase.getProducts();
-      // For real Firebase, use:
-      // const querySnapshot = await getDocs(collection(db, 'products'));
-      // const productsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  useEffect(() => {
+    const loadStocksWithProducts = async () => {
+      try {
+        setLoading(true);
+        const sampleData = await Getstock();
 
-      setProducts(productsData);
-    } catch (error) {
-      setMessage({ type: "error", text: "Failed to load products" });
-    } finally {
-      setLoading(false);
-    }
-  };
+        setStocks(sampleData);
+        showMessage("success", "Stock data loaded successfully");
+      } catch (error) {
+        showMessage("error", "Failed to load stock data");
+        console.error("Error loading stocks:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const startEditing = (product) => {
-    setEditingId(product.id);
-    setEditStock(product.stock.toString());
+    loadStocksWithProducts();
+  }, [showMessage]);
+
+  const startEditing = (stockItem: StockItem) => {
+    setEditingId(stockItem.id);
+    setEditStock(stockItem.stockAmount.toString());
   };
 
   const cancelEditing = () => {
@@ -79,62 +66,58 @@ export default function ProductStockManager() {
     setEditStock("");
   };
 
-  const saveStock = async (productId) => {
+  const saveStock = async (stockId: string) => {
     const newStock = parseFloat(editStock);
 
     if (isNaN(newStock) || newStock < 0) {
-      setMessage({ type: "error", text: "Please enter a valid stock amount" });
+      showMessage("error", "Please enter a valid stock amount");
       return;
     }
 
     try {
       setUpdating(true);
-
-      // Update in Firebase
-      await mockFirebase.updateProductStock(productId, newStock);
-      // For real Firebase, use:
-      // await updateDoc(doc(db, 'products', productId), { stock: newStock });
-
-      // Update local state
-      setProducts((prev) =>
-        prev.map((product) =>
-          product.id === productId ? { ...product, stock: newStock } : product,
+      console.log(`Updating stock ${stockId} to ${newStock}`);
+      await UpdateStock(stockId, newStock);
+      setStocks((prev) =>
+        prev.map((stock) =>
+          stock.id === stockId ? { ...stock, stockAmount: newStock } : stock,
         ),
       );
 
-      setMessage({ type: "success", text: "Stock updated successfully" });
+      showMessage("success", "Stock updated successfully");
       setEditingId(null);
       setEditStock("");
     } catch (error) {
-      setMessage({ type: "error", text: "Failed to update stock" });
+      showMessage("error", "Failed to update stock");
+      console.error("Error updating stock:", error);
     } finally {
       setUpdating(false);
     }
   };
 
-  const filteredProducts = products.filter((product) =>
-    product.name.toLowerCase().includes(searchTerm.toLowerCase()),
+  const filteredStocks = stocks.filter((stock) =>
+    stock.productName.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
-  const totalProducts = products.length;
-  const lowStockProducts = products.filter((p) => p.stock <= 20).length;
-  const mediumStockProducts = products.filter(
-    (p) => p.stock > 20 && p.stock <= 50,
+  const totalProducts = stocks.length;
+  const lowStockProducts = stocks.filter((p) => p.stockAmount <= 20).length;
+  const mediumStockProducts = stocks.filter(
+    (p) => p.stockAmount > 20 && p.stockAmount <= 50,
   ).length;
-  const highStockProducts = products.filter((p) => p.stock > 50).length;
-  const totalStockValue = products.reduce(
-    (sum, product) => sum + product.stock,
+  const highStockProducts = stocks.filter((p) => p.stockAmount > 50).length;
+  const totalStockValue = stocks.reduce(
+    (sum, product) => sum + product.stockAmount,
     0,
   );
   const averageStock = totalProducts > 0 ? totalStockValue / totalProducts : 0;
 
-  const getStockStatus = (stock) => {
+  const getStockStatus = (stock: number) => {
     if (stock <= 20) return "low";
     if (stock <= 50) return "medium";
     return "high";
   };
 
-  const getStockColor = (status) => {
+  const getStockColor = (status: string) => {
     switch (status) {
       case "low":
         return "text-red-600 bg-red-50";
@@ -149,7 +132,7 @@ export default function ProductStockManager() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading products...</p>
@@ -159,7 +142,7 @@ export default function ProductStockManager() {
   }
 
   return (
-    <div>
+    <div className="py-8">
       <div className="mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
@@ -288,20 +271,23 @@ export default function ProductStockManager() {
 
         {/* Products Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {filteredProducts.map((product) => {
-            const stockStatus = getStockStatus(product.stock);
-            const isEditing = editingId === product.id;
+          {filteredStocks.map((stock) => {
+            const stockStatus = getStockStatus(stock.stockAmount);
+            const isEditing = editingId === stock.id;
 
             return (
               <div
-                key={product.id}
+                key={stock.id}
                 className="bg-white rounded-lg shadow-sm border border-gray-200 p-6"
               >
                 <div className="flex items-start justify-between mb-4">
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900">
-                      {product.name}
+                      {stock.productName}
                     </h3>
+                    <p className="text-sm text-gray-500">
+                      ID: {stock.productId}
+                    </p>
                   </div>
                   <span
                     className={`px-2 py-1 rounded-full text-xs font-medium ${getStockColor(stockStatus)}`}
@@ -330,7 +316,7 @@ export default function ProductStockManager() {
                       </div>
                     ) : (
                       <span className="text-lg font-bold text-gray-900">
-                        {product.stock.toFixed(1)} kg
+                        {stock.stockAmount.toFixed(1)} kg
                       </span>
                     )}
                   </div>
@@ -339,7 +325,7 @@ export default function ProductStockManager() {
                     {isEditing ? (
                       <>
                         <button
-                          onClick={() => saveStock(product.id)}
+                          onClick={() => saveStock(stock.id)}
                           disabled={updating}
                           className="flex-1 bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
                         >
@@ -357,7 +343,7 @@ export default function ProductStockManager() {
                       </>
                     ) : (
                       <button
-                        onClick={() => startEditing(product)}
+                        onClick={() => startEditing(stock)}
                         className="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2 text-sm"
                       >
                         <Edit2 className="h-4 w-4" />
@@ -371,7 +357,7 @@ export default function ProductStockManager() {
           })}
         </div>
 
-        {filteredProducts.length === 0 && (
+        {filteredStocks.length === 0 && !loading && (
           <div className="text-center py-12">
             <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <p className="text-gray-600">

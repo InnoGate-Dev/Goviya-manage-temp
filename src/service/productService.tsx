@@ -9,6 +9,7 @@ import {
   deleteDoc,
   addDoc,
 } from "firebase/firestore";
+import { CreateStock, DeleteStock } from "./stockMannagere";
 
 export const getAllProducts = async () => {
   const querySnapshot = await getDocs(collection(db, "product_data"));
@@ -17,6 +18,7 @@ export const getAllProducts = async () => {
 
 export const createProducts = async (data: any) => {
   const docRef = await addDoc(collection(db, "product_data"), data);
+  CreateStock(docRef.id, 0);
   return docRef.id;
 };
 
@@ -30,5 +32,6 @@ export const updateProducts = async (id: string, updates: any) => {
 };
 
 export const deleteProducts = async (id: string) => {
+  await DeleteStock(id);
   await deleteDoc(doc(db, "product_data", id));
 };

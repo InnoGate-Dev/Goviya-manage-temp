@@ -30,8 +30,11 @@ const DriverManagement: React.FC = () => {
 
   const [newDriver, setNewDriver] = useState({
     name: "",
+    email: "",
     phone: "",
     plate_no: "",
+    password: "",
+    confirmPassword: "",
     status: "active" as "active" | "inactive",
   });
 
@@ -64,15 +67,39 @@ const DriverManagement: React.FC = () => {
     loadDrivers();
   }, []);
 
+  const validateEmail = (email: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
   const validateDriverData = (driver: typeof newDriver) => {
-    if (!driver.name || !driver.phone || !driver.plate_no) {
+    if (!driver.name || !driver.email || !driver.phone || !driver.plate_no) {
       return "All required fields must be filled.";
+    }
+    if (!validateEmail(driver.email)) {
+      return "Please enter a valid email address.";
+    }
+    return null;
+  };
+
+  const validateNewDriverData = (driver: typeof newDriver) => {
+    const basicValidation = validateDriverData(driver);
+    if (basicValidation) return basicValidation;
+
+    if (!driver.password || !driver.confirmPassword) {
+      return "Password and confirm password are required.";
+    }
+    if (driver.password !== driver.confirmPassword) {
+      return "Passwords do not match.";
+    }
+    if (driver.password.length < 6) {
+      return "Password must be at least 6 characters long.";
     }
     return null;
   };
 
   const handleAddDriver = async () => {
-    const validationError = validateDriverData(newDriver);
+    const validationError = validateNewDriverData(newDriver);
     if (validationError) {
       setError(validationError);
       return;
@@ -81,8 +108,10 @@ const DriverManagement: React.FC = () => {
     try {
       const driverData: Omit<DriverType, "id"> = {
         name: newDriver.name,
+        email: newDriver.email,
         phone: newDriver.phone,
         plate_no: newDriver.plate_no,
+        password: newDriver.password,
         added_by: sessionStorage.getItem("admin-user-id"),
         added_at: new Date(),
         status: "active",
@@ -92,8 +121,11 @@ const DriverManagement: React.FC = () => {
       setDrivers([...drivers, { ...driverData, id: newDriverId }]);
       setNewDriver({
         name: "",
+        email: "",
         phone: "",
         plate_no: "",
+        password: "",
+        confirmPassword: "",
         status: "active",
       });
       setIsDialogOpen(false);
@@ -124,6 +156,11 @@ const DriverManagement: React.FC = () => {
       return;
     }
 
+    if (newPassword.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+
     try {
       await updateDriverPassword(driverToChangePassword.id!, newPassword);
       setIsPasswordDialogOpen(false);
@@ -149,6 +186,7 @@ const DriverManagement: React.FC = () => {
     try {
       await updateDriver(editDriver.id!, {
         name: editDriver.name,
+        email: editDriver.email,
         phone: editDriver.phone,
         plate_no: editDriver.plate_no,
         status: editDriver.status,
@@ -282,6 +320,9 @@ const DriverManagement: React.FC = () => {
                     Name
                   </th>
                   <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Email
+                  </th>
+                  <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Phone
                   </th>
                   <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -303,6 +344,9 @@ const DriverManagement: React.FC = () => {
                   <tr key={driver.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
                       {driver.name}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                      {driver.email}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                       {driver.phone}
@@ -336,6 +380,14 @@ const DriverManagement: React.FC = () => {
                           title="Edit driver"
                         >
                           <Edit className="h-4 w-4" />
+                        </button>
+
+                        <button
+                          onClick={() => handleChangePassword(driver)}
+                          className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50 transition-colors"
+                          title="Change password"
+                        >
+                          <Key className="h-4 w-4" />
                         </button>
 
                         <button
@@ -373,7 +425,7 @@ const DriverManagement: React.FC = () => {
                     htmlFor="name"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Name
+                    Name *
                   </label>
                   <input
                     id="name"
@@ -382,7 +434,26 @@ const DriverManagement: React.FC = () => {
                     onChange={(e) =>
                       setNewDriver({ ...newDriver, name: e.target.value })
                     }
-                    placeholder="Enter name"
+                    placeholder="Enter full name"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="email"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Email *
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    value={newDriver.email}
+                    onChange={(e) =>
+                      setNewDriver({ ...newDriver, email: e.target.value })
+                    }
+                    placeholder="Enter email address"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
@@ -392,7 +463,7 @@ const DriverManagement: React.FC = () => {
                     htmlFor="phone"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Phone Number
+                    Phone Number *
                   </label>
                   <input
                     id="phone"
@@ -411,7 +482,7 @@ const DriverManagement: React.FC = () => {
                     htmlFor="plate_no"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Plate Number
+                    Plate Number *
                   </label>
                   <input
                     id="plate_no"
@@ -424,12 +495,70 @@ const DriverManagement: React.FC = () => {
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
+
+                <div>
+                  <label
+                    htmlFor="password"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Password *
+                  </label>
+                  <input
+                    id="password"
+                    type="password"
+                    value={newDriver.password}
+                    onChange={(e) =>
+                      setNewDriver({ ...newDriver, password: e.target.value })
+                    }
+                    placeholder="Enter password (min 6 characters)"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="confirmPassword"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Confirm Password *
+                  </label>
+                  <input
+                    id="confirmPassword"
+                    type="password"
+                    value={newDriver.confirmPassword}
+                    onChange={(e) =>
+                      setNewDriver({
+                        ...newDriver,
+                        confirmPassword: e.target.value,
+                      })
+                    }
+                    placeholder="Confirm password"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                {newDriver.password &&
+                  newDriver.confirmPassword &&
+                  newDriver.password !== newDriver.confirmPassword && (
+                    <p className="text-red-500 text-sm">
+                      Passwords do not match
+                    </p>
+                  )}
               </div>
 
               <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
                 <button
                   onClick={() => {
                     setIsDialogOpen(false);
+                    setNewDriver({
+                      name: "",
+                      email: "",
+                      phone: "",
+                      plate_no: "",
+                      password: "",
+                      confirmPassword: "",
+                      status: "active",
+                    });
                     setError(null);
                   }}
                   className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
@@ -439,7 +568,12 @@ const DriverManagement: React.FC = () => {
                 <button
                   onClick={handleAddDriver}
                   disabled={
-                    !newDriver.name || !newDriver.phone || !newDriver.plate_no
+                    !newDriver.name ||
+                    !newDriver.email ||
+                    !newDriver.phone ||
+                    !newDriver.plate_no ||
+                    !newDriver.password ||
+                    !newDriver.confirmPassword
                   }
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-md transition-colors"
                 >
@@ -467,7 +601,7 @@ const DriverManagement: React.FC = () => {
                     htmlFor="edit-name"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Name
+                    Name *
                   </label>
                   <input
                     id="edit-name"
@@ -483,10 +617,29 @@ const DriverManagement: React.FC = () => {
 
                 <div>
                   <label
+                    htmlFor="edit-email"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Email *
+                  </label>
+                  <input
+                    id="edit-email"
+                    type="email"
+                    value={editDriver.email || ""}
+                    onChange={(e) =>
+                      setEditDriver({ ...editDriver, email: e.target.value })
+                    }
+                    placeholder="Enter email address"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label
                     htmlFor="edit-phone"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Phone Number
+                    Phone Number *
                   </label>
                   <input
                     id="edit-phone"
@@ -505,7 +658,7 @@ const DriverManagement: React.FC = () => {
                     htmlFor="edit-plate_no"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Plate Number
+                    Plate Number *
                   </label>
                   <input
                     id="edit-plate_no"
@@ -558,6 +711,7 @@ const DriverManagement: React.FC = () => {
                   onClick={() => setIsConfirmDialogOpen(true)}
                   disabled={
                     !editDriver.name ||
+                    !editDriver.email ||
                     !editDriver.phone ||
                     !editDriver.plate_no
                   }
@@ -589,14 +743,14 @@ const DriverManagement: React.FC = () => {
                     htmlFor="new-password"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    New Password
+                    New Password *
                   </label>
                   <input
                     id="new-password"
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Enter new password"
+                    placeholder="Enter new password (min 6 characters)"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
@@ -606,7 +760,7 @@ const DriverManagement: React.FC = () => {
                     htmlFor="confirm-password"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Confirm New Password
+                    Confirm New Password *
                   </label>
                   <input
                     id="confirm-password"
@@ -625,6 +779,12 @@ const DriverManagement: React.FC = () => {
                       Passwords do not match
                     </p>
                   )}
+
+                {newPassword && newPassword.length < 6 && (
+                  <p className="text-red-500 text-sm">
+                    Password must be at least 6 characters long
+                  </p>
+                )}
               </div>
 
               <div className="p-6 border-t border-gray-200 flex justify-end gap-3">
@@ -645,7 +805,8 @@ const DriverManagement: React.FC = () => {
                   disabled={
                     !newPassword ||
                     !confirmPassword ||
-                    newPassword !== confirmPassword
+                    newPassword !== confirmPassword ||
+                    newPassword.length < 6
                   }
                   className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-md transition-colors"
                 >

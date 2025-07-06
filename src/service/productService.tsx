@@ -8,6 +8,7 @@ import {
   updateDoc,
   deleteDoc,
   addDoc,
+  query,
 } from "firebase/firestore";
 import { CreateStock, DeleteStock } from "./stockMannagere";
 
@@ -39,4 +40,23 @@ export const deleteProducts = async (id: string) => {
 export const GetTotalProducts = async () => {
   const querySnapshot = await getDocs(collection(db, "product_data"));
   return querySnapshot.docs.length;
+};
+
+export const getProductByName = async (name: string) => {
+  const searchName = name.toLowerCase();
+
+  const q = query(collection(db, "product_data"));
+  const querySnapshot = await getDocs(q);
+
+  const matchingDoc = querySnapshot.docs.find((doc) => {
+    const docData = doc.data();
+    const docName = docData.name ? docData.name.toLowerCase() : "";
+    return docName === searchName;
+  });
+
+  if (matchingDoc) {
+    return { id: matchingDoc.id, ...matchingDoc.data() };
+  }
+
+  return null;
 };

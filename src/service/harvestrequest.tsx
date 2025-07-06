@@ -1,6 +1,15 @@
 import { db } from "@/firebase";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  doc,
+  updateDoc,
+  addDoc,
+} from "firebase/firestore";
 import { getfarmerdeatailbyId } from "./farmerdetail";
+import { getProductByName } from "./productService";
 
 export async function getAllHarvestNotifications() {
   try {
@@ -32,11 +41,25 @@ export async function getAllHarvestNotifications() {
         }
       }
 
+      let totalPrice = 0;
+      if (
+        notificationData.products &&
+        Array.isArray(notificationData.products)
+      ) {
+        for (const product of notificationData.products) {
+          const productDetails = await getProductByName(product.name);
+          if (productDetails && productDetails.price) {
+            totalPrice += product.amount * productDetails.price;
+          }
+        }
+      }
+
       // Add notification with farmer details
       notifications.push({
         id: doc.id,
         ...notificationData,
         farmerDetails: farmerDetails,
+        price: totalPrice,
       });
     }
 
@@ -50,3 +73,11 @@ export async function getAllHarvestNotifications() {
     throw error;
   }
 }
+
+export const updateHarvestRequestStatus = async (id: string, status: string) => {
+  await updateDoc(doc(db, "harvest_notification", id), { status });
+};
+
+export const allocateDriver = async (requestData: any) => {
+  await addDoc(collection(db, "driver_allocation"), requestData);
+};

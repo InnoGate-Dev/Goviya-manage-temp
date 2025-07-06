@@ -42,7 +42,10 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
-import { getAllHarvestNotifications } from "@/service/harvestrequest";
+import {
+  getAllHarvestNotifications,
+  UpdateHarvestNotificationStatus,
+} from "@/service/harvestrequest";
 
 interface Product {
   amount: number;
@@ -112,16 +115,17 @@ const HarvestRequests = () => {
     fetchNotifications();
   }, []);
 
-  const approveRequest = (requestId: string) => {
+  const approveRequest = async (requestId: string) => {
     setNotifications(
       notifications.map((req) =>
         req.id === requestId ? { ...req, status: "Approved" } : req,
       ),
     );
     console.log(`Harvest request ${requestId} approved`);
+    await UpdateHarvestNotificationStatus(requestId, "approved");
   };
 
-  const rejectRequest = (requestId: string, reason?: string) => {
+  const rejectRequest = async (requestId: string, reason?: string) => {
     setNotifications(
       notifications.map((req) =>
         req.id === requestId ? { ...req, status: "Rejected" } : req,
@@ -130,6 +134,7 @@ const HarvestRequests = () => {
     console.log(
       `Harvest request ${requestId} rejected. Reason: ${reason || "No reason provided"}`,
     );
+    await UpdateHarvestNotificationStatus(requestId, "rejected");
     setRejectionReason("");
   };
 

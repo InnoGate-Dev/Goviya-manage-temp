@@ -31,3 +31,8 @@ export const updateAds = async (id: string, updates: any) => {
 export const deleteAds = async (id: string) => {
   await deleteDoc(doc(db, "explore_ads", id));
 };
+
+export const GetAdvertismentCount = async () => {
+  const querySnapshot = await getAllAds();
+  return querySnapshot.length;
+};

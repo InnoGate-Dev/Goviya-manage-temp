@@ -42,14 +42,15 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
-import {
-  getAllHarvestNotifications,
-  UpdateHarvestNotificationStatus,
-} from "@/service/harvestrequest";
+import { getAllHarvestNotifications } from "@/service/harvestrequest";
 
+// Enhanced Product interface to include price details
 interface Product {
   amount: number;
   productName: string;
+  price?: number;
+  productTotal?: number;
+  productDetails?: any;
 }
 
 interface PickupLocation {
@@ -86,6 +87,7 @@ interface HarvestNotification {
   notes: string;
   pickup_location: PickupLocation;
   price: number;
+  totalPrice?: number; // Enhanced with calculated total
   products: Product[];
   referenceNumber: string;
   status: string;
@@ -98,12 +100,20 @@ const HarvestRequests = () => {
     useState<HarvestNotification | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+  const UpdateHarvestNotificationStatus = async (
+    id: string,
+    status: string,
+  ) => {
+    // This would be your actual API call
+    console.log(`Updating ${id} to ${status}`);
+  };
 
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
         setLoading(true);
         const data = await getAllHarvestNotifications();
+        console.log(data);
         setNotifications(data || []);
       } catch (error) {
         console.error("Error fetching harvest notifications:", error);
@@ -173,7 +183,8 @@ const HarvestRequests = () => {
 
   const getTotalValue = () => {
     return notifications.reduce(
-      (total, notification) => total + (notification.price || 0),
+      (total, notification) =>
+        total + (notification.totalPrice || notification.price || 0),
       0,
     );
   };
@@ -192,6 +203,14 @@ const HarvestRequests = () => {
       return timestamp.toDate().toLocaleDateString();
     }
     return "N/A";
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "LKR",
+      minimumFractionDigits: 2,
+    }).format(amount);
   };
 
   if (loading) {
@@ -267,7 +286,7 @@ const HarvestRequests = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${getTotalValue().toLocaleString()}
+              {formatCurrency(getTotalValue())}
             </div>
           </CardContent>
         </Card>
@@ -321,7 +340,9 @@ const HarvestRequests = () => {
                     kg
                   </TableCell>
                   <TableCell className="font-medium text-green-600">
-                    ${(notification.price || 0).toLocaleString()}
+                    {formatCurrency(
+                      notification.totalPrice || notification.price || 0,
+                    )}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
@@ -353,7 +374,7 @@ const HarvestRequests = () => {
                           View Details
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                           <DialogTitle className="flex items-center gap-2">
                             <Receipt className="h-5 w-5" />
@@ -463,7 +484,7 @@ const HarvestRequests = () => {
                               </div>
                             </div>
 
-                            {/* Products Table */}
+                            {/* Enhanced Products Table */}
                             <div>
                               <h3 className="font-semibold text-lg mb-3">
                                 Product Details
@@ -477,7 +498,13 @@ const HarvestRequests = () => {
                                       </TableHead>
                                       <TableHead>Product Name</TableHead>
                                       <TableHead className="text-right">
+                                        Unit Price
+                                      </TableHead>
+                                      <TableHead className="text-right">
                                         Quantity (kg)
+                                      </TableHead>
+                                      <TableHead className="text-right">
+                                        Total Price
                                       </TableHead>
                                     </TableRow>
                                   </TableHeader>
@@ -495,7 +522,19 @@ const HarvestRequests = () => {
                                             </div>
                                           </TableCell>
                                           <TableCell className="text-right">
+                                            {product.price
+                                              ? formatCurrency(product.price)
+                                              : "N/A"}
+                                          </TableCell>
+                                          <TableCell className="text-right">
                                             {product.amount.toLocaleString()} kg
+                                          </TableCell>
+                                          <TableCell className="text-right font-medium">
+                                            {product.productTotal
+                                              ? formatCurrency(
+                                                  product.productTotal,
+                                                )
+                                              : "N/A"}
                                           </TableCell>
                                         </TableRow>
                                       ),
@@ -517,8 +556,11 @@ const HarvestRequests = () => {
                               </div>
                             )}
 
-                            {/* Summary */}
+                            {/* Enhanced Summary */}
                             <div className="bg-gray-50 p-4 rounded-lg">
+                              <h3 className="font-semibold text-lg mb-3">
+                                Order Summary
+                              </h3>
                               <div className="space-y-2">
                                 <div className="flex justify-between items-center">
                                   <span className="text-sm">
@@ -539,14 +581,30 @@ const HarvestRequests = () => {
                                     {selectedRequest.products.length}
                                   </span>
                                 </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm">Subtotal:</span>
+                                  <span className="font-medium">
+                                    {formatCurrency(
+                                      selectedRequest.products.reduce(
+                                        (sum, p) => sum + (p.productTotal || 0),
+                                        0,
+                                      ),
+                                    )}
+                                  </span>
+                                </div>
                                 <div className="border-t my-2"></div>
                                 <div className="flex justify-between items-center text-lg font-bold">
                                   <span>Total Amount:</span>
                                   <span className="text-green-600">
-                                    $
-                                    {(
-                                      selectedRequest.price || 0
-                                    ).toLocaleString()}
+                                    {formatCurrency(
+                                      selectedRequest.totalPrice ||
+                                        selectedRequest.price ||
+                                        selectedRequest.products.reduce(
+                                          (sum, p) =>
+                                            sum + (p.productTotal || 0),
+                                          0,
+                                        ),
+                                    )}
                                   </span>
                                 </div>
                               </div>

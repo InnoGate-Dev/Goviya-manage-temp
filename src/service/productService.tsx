@@ -43,6 +43,7 @@ export const GetTotalProducts = async () => {
 };
 
 export const getProductByName = async (name: string) => {
+  console.log("Searching for product:", name);
   const searchName = name.toLowerCase();
 
   const q = query(collection(db, "product_data"));

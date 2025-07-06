@@ -42,7 +42,7 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
-import { getAllHarvestNotifications } from "@/service/harvestrequest";
+import { getAllHarvestNotifications, updateHarvestRequestStatus, allocateDriver } from "@/service/harvestrequest";
 
 interface Product {
   amount: number;
@@ -131,6 +131,20 @@ const HarvestRequests = () => {
       `Harvest request ${requestId} rejected. Reason: ${reason || "No reason provided"}`,
     );
     setRejectionReason("");
+  };
+
+  const reviewRequest = async (request: HarvestNotification) => {
+    try {
+      await updateHarvestRequestStatus(request.id, "Reviewed");
+      await allocateDriver(request);
+      setNotifications(
+        notifications.map((req) =>
+          req.id === request.id ? { ...req, status: "Reviewed" } : req,
+        ),
+      );
+    } catch (error) {
+      console.error("Error reviewing request:", error);
+    }
   };
 
   const getStatusIcon = (status: string) => {
@@ -396,6 +410,18 @@ const HarvestRequests = () => {
                                     </div>
                                   </div>
                                 </div>
+
+                                {/* Action Buttons */}
+                                {selectedRequest.status.toLowerCase() === "pending" && (
+                                  <div className="flex justify-end gap-4">
+                                    <Button
+                                      onClick={() => reviewRequest(selectedRequest)}
+                                      className="bg-green-600 hover:bg-green-700 text-white"
+                                    >
+                                      Review & Approve
+                                    </Button>
+                                  </div>
+                                )}
 
                                 <div>
                                   <h3 className="font-semibold text-lg mb-2">

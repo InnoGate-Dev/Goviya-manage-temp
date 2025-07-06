@@ -8,6 +8,8 @@ import {
   updateDoc,
   deleteDoc,
   addDoc,
+  query,
+  where,
 } from "firebase/firestore";
 
 export const getAllProducts = async () => {
@@ -18,6 +20,16 @@ export const getAllProducts = async () => {
 export const createProducts = async (data: any) => {
   const docRef = await addDoc(collection(db, "product_data"), data);
   return docRef.id;
+};
+
+export const getProductByName = async (name: string) => {
+  const q = query(collection(db, "product_data"), where("name", "==", name));
+  const querySnapshot = await getDocs(q);
+  if (!querySnapshot.empty) {
+    const doc = querySnapshot.docs[0];
+    return { id: doc.id, ...doc.data() };
+  }
+  return null;
 };
 
 export const getProductsById = async (id: string) => {

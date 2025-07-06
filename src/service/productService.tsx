@@ -35,3 +35,8 @@ export const deleteProducts = async (id: string) => {
   await DeleteStock(id);
   await deleteDoc(doc(db, "product_data", id));
 };
+
+export const GetTotalProducts = async () => {
+  const querySnapshot = await getDocs(collection(db, "product_data"));
+  return querySnapshot.docs.length;
+};

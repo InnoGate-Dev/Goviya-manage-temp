@@ -1,5 +1,12 @@
 import { db } from "@/firebase";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDocs,
+  query,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import { getfarmerdeatailbyId } from "./farmerdetail";
 
 export async function getAllHarvestNotifications() {
@@ -40,13 +47,42 @@ export async function getAllHarvestNotifications() {
       });
     }
 
-    console.log(
-      "Active harvest notifications with farmer details:",
-      notifications,
-    );
+    // console.log(
+    //   "Active harvest notifications with farmer details:",
+    //   notifications,
+    // );
     return notifications;
   } catch (error) {
     console.error("Error getting harvest notifications:", error);
     throw error;
   }
 }
+
+export const UpdateHarvestNotificationStatus = async (
+  notificationId: string,
+  status: string,
+) => {
+  try {
+    const notificationRef = doc(db, "harvest_notification", notificationId);
+    await updateDoc(notificationRef, { status: status });
+    console.log(
+      `Notification status updated to ${status} for ID ${notificationId}`,
+    );
+  } catch (error) {
+    console.error(
+      `Error updating notification status for ID ${notificationId}:`,
+      error,
+    );
+    throw error;
+  }
+};
+
+export const GetTotalHarvestNotifications = async (): Promise<number> => {
+  try {
+    const notifications = await getAllHarvestNotifications();
+    return notifications.length;
+  } catch (error) {
+    console.error("Error getting total harvest notifications:", error);
+    return 0; // Return 0 if there's an error
+  }
+};

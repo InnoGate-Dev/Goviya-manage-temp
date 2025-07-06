@@ -137,3 +137,8 @@ export const deleteUser = async (id: string) => {
     throw new Error("Failed to delete user");
   }
 };
+
+export const GetTotalUsers = async () => {
+  const querySnapshot = await getDocs(collection(db, "admin_users"));
+  return querySnapshot.docs.length;
+};

@@ -27,3 +27,17 @@ export const MarkMessageasRead = async (messageId: string) => {
     throw new Error("Failed to mark message as read");
   }
 };
+
+export const GetUnreadMessagesCount = async () => {
+  try {
+    const querySnapshot = await getDocs(collection(db, "explore_ad_messages"));
+    const unreadCount = querySnapshot.docs.reduce((count, doc) => {
+      const data = doc.data();
+      return data.isRead ? count : count + 1;
+    }, 0);
+    return unreadCount;
+  } catch (error) {
+    console.error("Error getting unread messages count:", error);
+    throw new Error("Failed to get unread messages count");
+  }
+};

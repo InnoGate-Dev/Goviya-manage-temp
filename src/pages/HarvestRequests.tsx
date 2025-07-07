@@ -42,7 +42,11 @@ import {
   Mail,
   Coins,
 } from "lucide-react";
-import { getAllHarvestNotifications } from "@/service/harvestrequest";
+import {
+  getAllHarvestNotifications,
+  UpdateHarvestNotification,
+  UpdateHarvestNotificationStatus,
+} from "@/service/harvestrequest";
 import { generateReferenceNumber } from "../util/referanceNumGen";
 
 // Enhanced Product interface to include price details
@@ -94,13 +98,6 @@ interface HarvestNotification {
   status: string;
 }
 
-interface ProductWithPrice {
-  name: string;
-  unitprice: number;
-  quantity: number;
-  price: number;
-}
-
 const HarvestRequests = () => {
   const [notifications, setNotifications] = useState<HarvestNotification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,13 +105,6 @@ const HarvestRequests = () => {
     useState<HarvestNotification | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
-
-  const UpdateHarvestNotificationStatus = async (
-    id: string,
-    status: string,
-  ) => {
-    console.log(`Updating ${id} to ${status}`);
-  };
 
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -125,7 +115,6 @@ const HarvestRequests = () => {
         const notificationsWithRef = data.map(
           (notification: HarvestNotification) => ({
             ...notification,
-
             referenceNumber:
               notification.referenceNumber || generateReferenceNumber(),
           }),
@@ -142,81 +131,72 @@ const HarvestRequests = () => {
   }, []);
 
   const approveRequest = async (request: HarvestNotification) => {
-    console.log("Harvest Request Approval Details:", {
-      referenceNumber: request.referenceNumber,
-      requestInformation: {
-        // Use notification-specific reference number
-        date:
-          request.created_at && request.created_at.toDate
-            ? request.created_at.toDate().toLocaleDateString()
-            : "N/A",
-        status: request.status,
-      },
-      products: request.products.map((product, index) => ({
-        index: index + 1,
-        name: product.productName,
-        unitPrice: product.price
-          ? new Intl.NumberFormat("en-US", {
-              style: "currency",
-              currency: "LKR",
-              minimumFractionDigits: 2,
-            }).format(product.price)
-          : "N/A",
-        quantity: `${product.amount.toLocaleString()} kg`,
-        totalPrice: product.productTotal
-          ? new Intl.NumberFormat("en-US", {
-              style: "currency",
-              currency: "LKR",
-              minimumFractionDigits: 2,
-            }).format(product.productTotal)
-          : "N/A",
-      })),
-      orderSummary: {
-        totalQuantity: `${request.products
-          .reduce((sum, p) => sum + p.amount, 0)
-          .toLocaleString()} kg`,
-        numberOfProducts: request.products.length,
-        subtotal: new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "LKR",
-          minimumFractionDigits: 2,
-        }).format(
-          request.products.reduce((sum, p) => sum + (p.productTotal || 0), 0),
-        ),
-        totalAmount: new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "LKR",
-          minimumFractionDigits: 2,
-        }).format(
-          request.totalPrice ||
-            request.price ||
-            request.products.reduce((sum, p) => sum + (p.productTotal || 0), 0),
-        ),
-      },
-    });
+    try {
+      // Calculate total price from products
+      const calculatedTotalPrice = request.products.reduce(
+        (sum, product) => sum + (product.productTotal || 0),
+        0,
+      );
 
-    setNotifications(
-      notifications.map((req) =>
-        req.id === request.id ? { ...req, status: "Approved" } : req,
-      ),
-    );
-    await UpdateHarvestNotificationStatus(
-      request.id,
-      "Reviewed & waiting for Driver Allocation",
-    );
+      // Prepare the update data with raw numeric values
+      const harvestNotificationUpdates = {
+        status: "Approved",
+        referenceNumber: request.referenceNumber,
+        // Update products with price information
+        products: request.products.map((product) => ({
+          productName: product.productName,
+          amount: product.amount,
+          price: product.price || 0, // Store raw numeric price
+          productTotal: product.productTotal || 0, // Store raw numeric total
+        })),
+        // Store raw numeric total price
+        totalPrice: calculatedTotalPrice,
+        // Keep the original price field for compatibility
+        price: calculatedTotalPrice,
+        // Add timestamp for approval
+        approvedAt: new Date(),
+      };
+
+      // Update the database
+      await UpdateHarvestNotification(request.id, harvestNotificationUpdates);
+
+      // Update local state
+      setNotifications(
+        notifications.map((req) =>
+          req.id === request.id
+            ? { ...req, status: "Approved", totalPrice: calculatedTotalPrice }
+            : req,
+        ),
+      );
+
+      console.log(`Harvest request ${request.id} approved successfully`);
+    } catch (error) {
+      console.error("Error approving harvest request:", error);
+      // You might want to show an error message to the user here
+    }
   };
 
   const rejectRequest = async (requestId: string, reason?: string) => {
-    setNotifications(
-      notifications.map((req) =>
-        req.id === requestId ? { ...req, status: "Rejected" } : req,
-      ),
-    );
-    console.log(
-      `Harvest request ${requestId} rejected. Reason: ${reason || "No reason provided"}`,
-    );
-    await UpdateHarvestNotificationStatus(requestId, "rejected");
-    setRejectionReason("");
+    try {
+      // Update the database status
+      await UpdateHarvestNotificationStatus(requestId, "Rejected");
+
+      // Update local state
+      setNotifications(
+        notifications.map((req) =>
+          req.id === requestId ? { ...req, status: "Rejected" } : req,
+        ),
+      );
+
+      console.log(
+        `Harvest request ${requestId} rejected. Reason: ${reason || "No reason provided"}`,
+      );
+
+      setRejectionReason("");
+    } catch (error) {
+      console.error("Error rejecting harvest request:", error);
+      // You might want to show an error message to the user here
+    }
   };
 
   const getStatusIcon = (status: string) => {
@@ -390,8 +370,7 @@ const HarvestRequests = () => {
                   <TableCell className="font-mono text-sm">
                     <div className="flex items-center gap-2">
                       <Hash className="h-4 w-4 text-gray-500" />
-                      {notification.referenceNumber}{" "}
-                      {/* Use unique reference number */}
+                      {notification.referenceNumber}
                     </div>
                   </TableCell>
                   <TableCell className="font-medium">
@@ -690,64 +669,20 @@ const HarvestRequests = () => {
                                     <CheckCircle className="h-4 w-4" />
                                     Approve Request
                                   </Button>
-                                  <Dialog>
-                                    <DialogTrigger asChild>
-                                      <Button
-                                        variant="destructive"
-                                        className="flex items-center gap-2"
-                                      >
-                                        <XCircle className="h-4 w-4" />
-                                        Reject Request
-                                      </Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                      <DialogHeader>
-                                        <DialogTitle>
-                                          Reject Harvest Request
-                                        </DialogTitle>
-                                        <DialogDescription>
-                                          Please provide a reason for rejecting
-                                          request{" "}
-                                          {selectedRequest.referenceNumber}.
-                                        </DialogDescription>
-                                      </DialogHeader>
-                                      <div className="space-y-4">
-                                        <div>
-                                          <Label htmlFor="rejection-reason">
-                                            Rejection Reason
-                                          </Label>
-                                          <Textarea
-                                            id="rejection-reason"
-                                            placeholder="Enter reason for rejection..."
-                                            value={rejectionReason}
-                                            onChange={(e) =>
-                                              setRejectionReason(e.target.value)
-                                            }
-                                            className="min-h-[100px]"
-                                          />
-                                        </div>
-                                        <div className="flex gap-2">
-                                          <Button
-                                            onClick={() => {
-                                              rejectRequest(
-                                                selectedRequest.id,
-                                                rejectionReason,
-                                              );
-                                              setIsDialogOpen(false);
-                                            }}
-                                            variant="destructive"
-                                          >
-                                            Confirm Rejection
-                                          </Button>
-                                          <DialogTrigger asChild>
-                                            <Button variant="outline">
-                                              Cancel
-                                            </Button>
-                                          </DialogTrigger>
-                                        </div>
-                                      </div>
-                                    </DialogContent>
-                                  </Dialog>
+                                  <Button
+                                    variant="destructive"
+                                    className="flex items-center gap-2"
+                                    onClick={() => {
+                                      rejectRequest(
+                                        selectedRequest.id,
+                                        rejectionReason,
+                                      );
+                                      setIsDialogOpen(false);
+                                    }}
+                                  >
+                                    <XCircle className="h-4 w-4" />
+                                    Reject Request
+                                  </Button>
                                 </div>
                               </div>
                             )}

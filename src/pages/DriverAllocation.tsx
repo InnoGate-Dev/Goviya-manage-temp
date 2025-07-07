@@ -37,7 +37,6 @@ import {
   Phone,
   Mail,
   Coins,
-  ChevronDown,
   Search,
   MoreHorizontal,
 } from "lucide-react";
@@ -48,6 +47,7 @@ import {
 } from "@/service/harvestrequest";
 import { generateReferenceNumber } from "../util/referanceNumGen";
 import { getApprovedHarvestNotifications } from "@/service/driverAllocationService";
+import { fetchDrivers } from "@/service/driverService";
 
 // Enhanced Product interface to include price details
 interface Product {
@@ -82,6 +82,13 @@ interface FarmerDetails {
   };
 }
 
+interface Driver {
+  name: string;
+  email: string;
+  phone: string;
+  plate_no: string;
+}
+
 interface HarvestNotification {
   id: string;
   farmer_id: string;
@@ -98,47 +105,55 @@ interface HarvestNotification {
   status: string;
 }
 
-const HarvestRequests = () => {
+export const DriverAllocationHarvestRequests = () => {
   const [notifications, setNotifications] = useState<HarvestNotification[]>([]);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRequest, setSelectedRequest] =
     useState<HarvestNotification | null>(null);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
   const [selectedAction, setSelectedAction] = useState<string>("");
-  const [dropdownOpen, setDropdownOpen] = useState<string | null>(null);
+  const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
 
-  // Action menu items
-  const actionItems = [
-    { value: "approve", label: "Approve Request", icon: CheckCircle },
-    { value: "reject", label: "Reject Request", icon: XCircle },
-    { value: "assign_driver", label: "Assign Driver", icon: User },
-    { value: "update_status", label: "Update Status", icon: Clock },
-    { value: "view_history", label: "View History", icon: Calendar },
+  const loadDrivers = async () => {
+    try {
+      const fetchedDrivers = await fetchDrivers();
+      setDrivers(fetchedDrivers);
+      return fetchedDrivers;
+    } catch (error) {
+      console.error("Error fetching drivers:", error);
+      return [];
+    }
+  };
+
+  // Action menu items including drivers
+  const generateActionItems = (drivers: Driver[]) => [
+    ...drivers.map((driver) => ({
+      value: `assign_driver_${driver.plate_no}`,
+      label: `Assign Driver: ${driver.name} (${driver.plate_no})`,
+      icon: User,
+    })),
   ];
+
+  const [actionItems, setActionItems] = useState<
+    { value: string; label: string; icon: any }[]
+  >(generateActionItems([]));
 
   const filteredActions = actionItems.filter((item) =>
     item.label.toLowerCase().includes(searchValue.toLowerCase()),
   );
 
-  // Close dropdown when clicking outside
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownOpen && !(event.target as Element).closest(".relative")) {
-        setDropdownOpen(null);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [dropdownOpen]);
-
-  useEffect(() => {
-    const fetchNotifications = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true);
+        // Fetch drivers
+        const fetchedDrivers = await loadDrivers();
+        setActionItems(generateActionItems(fetchedDrivers));
+
+        // Fetch notifications
         const data = await getApprovedHarvestNotifications();
-        // Assign a unique reference number to each notification
         const notificationsWithRef = data.map(
           (notification: HarvestNotification) => ({
             ...notification,
@@ -147,43 +162,53 @@ const HarvestRequests = () => {
         );
         setNotifications(notificationsWithRef || []);
       } catch (error) {
-        console.error("Error fetching harvest notifications:", error);
+        console.error("Error fetching data:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchNotifications();
+    fetchData();
   }, []);
+
+  const openActionModal = (request: HarvestNotification) => {
+    setSelectedRequest(request);
+    setIsActionModalOpen(true);
+    setSearchValue("");
+  };
 
   const handleActionSelect = (action: string, request: HarvestNotification) => {
     setSelectedAction(action);
     setSelectedRequest(request);
     setIsConfirmationOpen(true);
-    setDropdownOpen(null);
-    setSearchValue("");
+    setIsActionModalOpen(false);
   };
 
   const executeAction = async () => {
     if (!selectedRequest || !selectedAction) return;
 
     try {
-      switch (selectedAction) {
-        case "approve":
-          await approveRequest(selectedRequest);
-          break;
-        case "reject":
-          await rejectRequest(selectedRequest.id);
-          break;
-        case "assign_driver":
-          console.log("Assign driver to:", selectedRequest.id);
-          break;
-        case "update_status":
-          console.log("Update status for:", selectedRequest.id);
-          break;
-        case "view_history":
-          console.log("View history for:", selectedRequest.id);
-          break;
+      if (selectedAction.startsWith("assign_driver_")) {
+        const driverPlateNo = selectedAction.split("_")[2];
+        console.log(
+          `Assign driver with plate ${driverPlateNo} to:`,
+          selectedRequest.id,
+        );
+      } else {
+        switch (selectedAction) {
+          case "approve":
+            await approveRequest(selectedRequest);
+            break;
+          case "reject":
+            await rejectRequest(selectedRequest.id);
+            break;
+          case "update_status":
+            console.log("Update status for:", selectedRequest.id);
+            break;
+          case "view_history":
+            console.log("View history for:", selectedRequest.id);
+            break;
+        }
       }
       console.log(
         `Action "${selectedAction}" executed for request:`,
@@ -200,35 +225,27 @@ const HarvestRequests = () => {
 
   const approveRequest = async (request: HarvestNotification) => {
     try {
-      // Calculate total price from products
       const calculatedTotalPrice = request.products.reduce(
         (sum, product) => sum + (product.productTotal || 0),
         0,
       );
 
-      // Prepare the update data with raw numeric values
       const harvestNotificationUpdates = {
         status: "Approved",
         referenceNumber: request.referenceNumber,
-        // Update products with price information
         products: request.products.map((product) => ({
           productName: product.productName,
           amount: product.amount,
-          price: product.price || 0, // Store raw numeric price
-          productTotal: product.productTotal || 0, // Store raw numeric total
+          price: product.price || 0,
+          productTotal: product.productTotal || 0,
         })),
-        // Store raw numeric total price
         totalPrice: calculatedTotalPrice,
-        // Keep the original price field for compatibility
         price: calculatedTotalPrice,
-        // Add timestamp for approval
         approvedAt: new Date(),
       };
 
-      // Update the database
       await UpdateHarvestNotification(request.id, harvestNotificationUpdates);
 
-      // Update local state
       setNotifications(
         notifications.map((req) =>
           req.id === request.id
@@ -245,10 +262,7 @@ const HarvestRequests = () => {
 
   const rejectRequest = async (requestId: string, reason?: string) => {
     try {
-      // Update the database status
       await UpdateHarvestNotificationStatus(requestId, "Rejected");
-
-      // Update local state
       setNotifications(
         notifications.map((req) =>
           req.id === requestId ? { ...req, status: "Rejected" } : req,
@@ -355,28 +369,12 @@ const HarvestRequests = () => {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Pending Requests
+              Total Approved Requests
             </CardTitle>
-            <Clock className="h-4 w-4 text-yellow-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {
-                notifications.filter(
-                  (r) => r.status.toLowerCase() === "pending",
-                ).length
-              }
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Approved</CardTitle>
             <CheckCircle className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
@@ -391,7 +389,7 @@ const HarvestRequests = () => {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between space roughly-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Total Quantity
             </CardTitle>
@@ -521,68 +519,15 @@ const HarvestRequests = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="relative">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            setDropdownOpen(
-                              dropdownOpen === notification.id
-                                ? null
-                                : notification.id,
-                            )
-                          }
-                          className="flex items-center gap-2"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                          Actions
-                        </Button>
-                        {dropdownOpen === notification.id && (
-                          <div className="absolute right-0 mt-2 w-80 bg-white border rounded-md shadow-lg z-50">
-                            <div className="p-2 border-b">
-                              <div className="relative">
-                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                                <Input
-                                  placeholder="Search actions..."
-                                  value={searchValue}
-                                  onChange={(e) =>
-                                    setSearchValue(e.target.value)
-                                  }
-                                  className="pl-10"
-                                />
-                              </div>
-                            </div>
-                            <div className="max-h-60 overflow-y-auto">
-                              {filteredActions.length === 0 ? (
-                                <div className="p-4 text-center text-gray-500">
-                                  No actions found.
-                                </div>
-                              ) : (
-                                <div className="py-1">
-                                  {filteredActions.map((action) => {
-                                    const Icon = action.icon;
-                                    return (
-                                      <button
-                                        key={action.value}
-                                        onClick={() =>
-                                          handleActionSelect(
-                                            action.value,
-                                            notification,
-                                          )
-                                        }
-                                        className="w-full px-4 py-2 text-left hover:bg-gray-100 flex items-center gap-2"
-                                      >
-                                        <Icon className="h-4 w-4" />
-                                        {action.label}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openActionModal(notification)}
+                        className="flex items-center gap-2"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                        Actions
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -597,6 +542,66 @@ const HarvestRequests = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Action Modal */}
+      <Dialog open={isActionModalOpen} onOpenChange={setIsActionModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Select Action</DialogTitle>
+            <DialogDescription>
+              Choose an action for request{" "}
+              <span className="font-mono">
+                {selectedRequest?.referenceNumber}
+              </span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search actions..."
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <div className="max-h-60 overflow-y-auto">
+              {filteredActions.length === 0 ? (
+                <div className="p-4 text-center text-gray-500">
+                  No actions found.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {filteredActions.map((action) => {
+                    const Icon = action.icon;
+                    return (
+                      <Button
+                        key={action.value}
+                        variant="outline"
+                        className="w-full justify-start gap-2"
+                        onClick={() =>
+                          handleActionSelect(action.value, selectedRequest!)
+                        }
+                      >
+                        <Icon className="h-4 w-4" />
+                        {action.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="flex justify-end mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsActionModalOpen(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Confirmation Dialog */}
       <Dialog open={isConfirmationOpen} onOpenChange={setIsConfirmationOpen}>
@@ -615,7 +620,7 @@ const HarvestRequests = () => {
               <span className="font-mono">
                 {selectedRequest?.referenceNumber}
               </span>
-              ?
+              ACA ?{" "}
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-2 mt-4">
@@ -632,5 +637,3 @@ const HarvestRequests = () => {
     </div>
   );
 };
-
-export default HarvestRequests;

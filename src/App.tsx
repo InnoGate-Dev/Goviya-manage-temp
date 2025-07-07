@@ -17,7 +17,7 @@ import NotFound from "./pages/NotFound";
 import DriverManagement from "./pages/Driver";
 import ProductManagement from "./pages/productDetail";
 import FarmerDetails from "./pages/Farmerdetail";
-import DriverAllocation from "./pages/DriverAllocation";
+import { DriverAllocationHarvestRequests } from "./pages/DriverAllocation";
 import Helpdesk from "./pages/Helpdesk";
 import FarmerBankDetails from "./pages/farmerBankdetail";
 import ProductStockManager from "./pages/stocks";
@@ -142,7 +142,7 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <DriverAllocation />
+                    <DriverAllocationHarvestRequests />
                   </AppLayout>
                 </ProtectedRoute>
               }

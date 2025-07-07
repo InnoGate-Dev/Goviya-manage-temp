@@ -149,3 +149,20 @@ export const GetTotalHarvestNotifications = async (): Promise<number> => {
     return 0; // Return 0 if there's an error
   }
 };
+
+export const UpdateHarvestNotification = async (
+  notificationId: string,
+  updatedData: any,
+) => {
+  try {
+    const notificationRef = doc(db, "harvest_notification", notificationId);
+    await updateDoc(notificationRef, updatedData);
+    console.log(`Notification updated for ID ${notificationId}`);
+  } catch (error) {
+    console.error(
+      `Error updating notification for ID ${notificationId}:`,
+      error,
+    );
+    throw error;
+  }
+};

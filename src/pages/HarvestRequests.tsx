@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-
 import {
   Wheat,
   CheckCircle,
@@ -41,8 +40,10 @@ import {
   User,
   Phone,
   Mail,
+  Coins,
 } from "lucide-react";
 import { getAllHarvestNotifications } from "@/service/harvestrequest";
+import { generateReferenceNumber } from "../util/referanceNumGen";
 
 // Enhanced Product interface to include price details
 interface Product {
@@ -87,10 +88,17 @@ interface HarvestNotification {
   notes: string;
   pickup_location: PickupLocation;
   price: number;
-  totalPrice?: number; // Enhanced with calculated total
+  totalPrice?: number;
   products: Product[];
   referenceNumber: string;
   status: string;
+}
+
+interface ProductWithPrice {
+  name: string;
+  unitprice: number;
+  quantity: number;
+  price: number;
 }
 
 const HarvestRequests = () => {
@@ -100,11 +108,11 @@ const HarvestRequests = () => {
     useState<HarvestNotification | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+
   const UpdateHarvestNotificationStatus = async (
     id: string,
     status: string,
   ) => {
-    // This would be your actual API call
     console.log(`Updating ${id} to ${status}`);
   };
 
@@ -113,8 +121,16 @@ const HarvestRequests = () => {
       try {
         setLoading(true);
         const data = await getAllHarvestNotifications();
-        console.log(data);
-        setNotifications(data || []);
+        // Assign a unique reference number to each notification
+        const notificationsWithRef = data.map(
+          (notification: HarvestNotification) => ({
+            ...notification,
+
+            referenceNumber:
+              notification.referenceNumber || generateReferenceNumber(),
+          }),
+        );
+        setNotifications(notificationsWithRef || []);
       } catch (error) {
         console.error("Error fetching harvest notifications:", error);
       } finally {
@@ -125,14 +141,69 @@ const HarvestRequests = () => {
     fetchNotifications();
   }, []);
 
-  const approveRequest = async (requestId: string) => {
+  const approveRequest = async (request: HarvestNotification) => {
+    console.log("Harvest Request Approval Details:", {
+      referenceNumber: request.referenceNumber,
+      requestInformation: {
+        // Use notification-specific reference number
+        date:
+          request.created_at && request.created_at.toDate
+            ? request.created_at.toDate().toLocaleDateString()
+            : "N/A",
+        status: request.status,
+      },
+      products: request.products.map((product, index) => ({
+        index: index + 1,
+        name: product.productName,
+        unitPrice: product.price
+          ? new Intl.NumberFormat("en-US", {
+              style: "currency",
+              currency: "LKR",
+              minimumFractionDigits: 2,
+            }).format(product.price)
+          : "N/A",
+        quantity: `${product.amount.toLocaleString()} kg`,
+        totalPrice: product.productTotal
+          ? new Intl.NumberFormat("en-US", {
+              style: "currency",
+              currency: "LKR",
+              minimumFractionDigits: 2,
+            }).format(product.productTotal)
+          : "N/A",
+      })),
+      orderSummary: {
+        totalQuantity: `${request.products
+          .reduce((sum, p) => sum + p.amount, 0)
+          .toLocaleString()} kg`,
+        numberOfProducts: request.products.length,
+        subtotal: new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "LKR",
+          minimumFractionDigits: 2,
+        }).format(
+          request.products.reduce((sum, p) => sum + (p.productTotal || 0), 0),
+        ),
+        totalAmount: new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "LKR",
+          minimumFractionDigits: 2,
+        }).format(
+          request.totalPrice ||
+            request.price ||
+            request.products.reduce((sum, p) => sum + (p.productTotal || 0), 0),
+        ),
+      },
+    });
+
     setNotifications(
       notifications.map((req) =>
-        req.id === requestId ? { ...req, status: "Approved" } : req,
+        req.id === request.id ? { ...req, status: "Approved" } : req,
       ),
     );
-    console.log(`Harvest request ${requestId} approved`);
-    await UpdateHarvestNotificationStatus(requestId, "approved");
+    await UpdateHarvestNotificationStatus(
+      request.id,
+      "Reviewed & waiting for Driver Allocation",
+    );
   };
 
   const rejectRequest = async (requestId: string, reason?: string) => {
@@ -282,7 +353,7 @@ const HarvestRequests = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Value</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-500" />
+            <Coins className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -319,8 +390,8 @@ const HarvestRequests = () => {
                   <TableCell className="font-mono text-sm">
                     <div className="flex items-center gap-2">
                       <Hash className="h-4 w-4 text-gray-500" />
-                      {notification.referenceNumber ||
-                        notification.id.slice(0, 8)}
+                      {notification.referenceNumber}{" "}
+                      {/* Use unique reference number */}
                     </div>
                   </TableCell>
                   <TableCell className="font-medium">
@@ -381,15 +452,12 @@ const HarvestRequests = () => {
                             Harvest Request Details
                           </DialogTitle>
                           <DialogDescription>
-                            Request details for{" "}
-                            {selectedRequest?.referenceNumber ||
-                              selectedRequest?.id}
+                            Request details for {notification.referenceNumber}
                           </DialogDescription>
                         </DialogHeader>
 
                         {selectedRequest && (
                           <div className="space-y-6">
-                            {/* Header Information */}
                             <div className="bg-gray-50 p-4 rounded-lg">
                               <div className="grid grid-cols-2 gap-4">
                                 <div>
@@ -400,8 +468,7 @@ const HarvestRequests = () => {
                                     <div className="flex items-center gap-2">
                                       <Hash className="h-4 w-4 text-gray-500" />
                                       <span className="font-mono text-sm">
-                                        {selectedRequest.referenceNumber ||
-                                          selectedRequest.id}
+                                        {selectedRequest.referenceNumber}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -469,7 +536,6 @@ const HarvestRequests = () => {
                               </div>
                             </div>
 
-                            {/* Pickup Location */}
                             <div className="bg-blue-50 p-4 rounded-lg">
                               <h3 className="font-semibold text-lg mb-2">
                                 Pickup Location
@@ -484,7 +550,6 @@ const HarvestRequests = () => {
                               </div>
                             </div>
 
-                            {/* Enhanced Products Table */}
                             <div>
                               <h3 className="font-semibold text-lg mb-3">
                                 Product Details
@@ -544,7 +609,6 @@ const HarvestRequests = () => {
                               </div>
                             </div>
 
-                            {/* Notes */}
                             {selectedRequest.notes && (
                               <div className="bg-yellow-50 p-4 rounded-lg">
                                 <h3 className="font-semibold text-lg mb-2">
@@ -556,7 +620,6 @@ const HarvestRequests = () => {
                               </div>
                             )}
 
-                            {/* Enhanced Summary */}
                             <div className="bg-gray-50 p-4 rounded-lg">
                               <h3 className="font-semibold text-lg mb-3">
                                 Order Summary
@@ -610,7 +673,6 @@ const HarvestRequests = () => {
                               </div>
                             </div>
 
-                            {/* Actions */}
                             {selectedRequest.status.toLowerCase() ===
                               "pending" && (
                               <div className="border-t pt-4">
@@ -620,7 +682,7 @@ const HarvestRequests = () => {
                                 <div className="flex gap-2">
                                   <Button
                                     onClick={() => {
-                                      approveRequest(selectedRequest.id);
+                                      approveRequest(selectedRequest);
                                       setIsDialogOpen(false);
                                     }}
                                     className="flex items-center gap-2"
@@ -646,9 +708,7 @@ const HarvestRequests = () => {
                                         <DialogDescription>
                                           Please provide a reason for rejecting
                                           request{" "}
-                                          {selectedRequest.referenceNumber ||
-                                            selectedRequest.id}
-                                          .
+                                          {selectedRequest.referenceNumber}.
                                         </DialogDescription>
                                       </DialogHeader>
                                       <div className="space-y-4">

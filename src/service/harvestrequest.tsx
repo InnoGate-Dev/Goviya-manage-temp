@@ -16,6 +16,7 @@ export async function getAllHarvestNotifications() {
     const q = query(
       collection(db, "harvest_notification"),
       where("isActive", "==", true),
+      where("status", "==", "Pending"),
     );
     const querySnapshot = await getDocs(q);
     const notifications = [];

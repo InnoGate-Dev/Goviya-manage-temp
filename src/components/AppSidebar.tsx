@@ -95,6 +95,16 @@ const menuItems = [
     url: "/stock",
     icon: Box,
   },
+  {
+    title: "To Pick-up",
+    url: "/stock",
+    icon: Truck,
+  },
+  {
+    title: "Harvest Payment",
+    url: "/stock",
+    icon: Banknote,
+  },
 ];
 
 export function AppSidebar() {

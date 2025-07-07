@@ -492,7 +492,7 @@ export const DriverAllocationHarvestRequests = () => {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-blue-600" />
-                        <span className="text-sm max-w-40 truncate">
+                        <span className="text-sm truncate">
                           {getPickupLocationDisplay(
                             notification.pickup_location,
                           )}

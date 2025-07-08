@@ -21,6 +21,7 @@ import { DriverAllocationHarvestRequests } from "./pages/DriverAllocation";
 import Helpdesk from "./pages/Helpdesk";
 import FarmerBankDetails from "./pages/farmerBankdetail";
 import ProductStockManager from "./pages/stocks";
+import { PendingPickUps } from "./pages/ToPickUp";
 
 const queryClient = new QueryClient();
 
@@ -73,6 +74,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <Helpdesk />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/pending-pickups"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <PendingPickUps />
                   </AppLayout>
                 </ProtectedRoute>
               }

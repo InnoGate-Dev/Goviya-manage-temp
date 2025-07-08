@@ -2,6 +2,7 @@ import { db } from "@/firebase";
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   query,
   updateDoc,
@@ -167,3 +168,38 @@ export const UpdateHarvestNotification = async (
     throw error;
   }
 };
+
+export async function GetHarvestNotificationById(notificationId) {
+  try {
+    const docRef = doc(db, "harvest_notification", notificationId);
+    const docSnap = await getDoc(docRef);
+
+    if (!docSnap.exists()) {
+      throw new Error("Notification not found");
+    }
+
+    const notificationData = docSnap.data();
+
+    // Get farmer details
+    let farmerDetails = null;
+    if (notificationData.farmer_id) {
+      try {
+        farmerDetails = await getfarmerdeatailbyId(notificationData.farmer_id);
+      } catch (error) {
+        console.error(
+          `Error fetching farmer details for ID ${notificationData.farmer_id}:`,
+          error,
+        );
+      }
+    }
+
+    return {
+      ...notificationData,
+      farmerDetails,
+      notificationData,
+    };
+  } catch (error) {
+    console.error("Error getting harvest notification by ID:", error);
+    throw error;
+  }
+}

@@ -97,7 +97,7 @@ const menuItems = [
   },
   {
     title: "To Pick-up",
-    url: "/stock",
+    url: "/pending-pickups",
     icon: Truck,
   },
   {

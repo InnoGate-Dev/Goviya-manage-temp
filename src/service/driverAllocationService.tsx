@@ -134,6 +134,7 @@ export const allocateDriver = async (
       // Using setDoc instead of updateDoc as it might be a new document
       notificationId: notificationId,
       driverId: driverId,
+      status: "Pending Pickup",
     });
     await UpdateHarvestNotificationStatus(notificationId, "Driver Allocated"); // Added await
   } catch (error) {
@@ -143,13 +144,13 @@ export const allocateDriver = async (
 };
 
 export const updateDriverAllocation = async (
-  notificationId: string,
+  allocationId: string,
   driverId: string,
 ): Promise<void> => {
   try {
-    const driverAllocationRef = doc(db, "driver_allocation", notificationId);
+    const driverAllocationRef = doc(db, "driver_allocation", allocationId);
     await updateDoc(driverAllocationRef, {
-      driverId: driverId, // Removed redundant notificationId as it's the document ID
+      driverId: driverId,
     });
   } catch (error) {
     console.error("Error updating driver allocation:", error);

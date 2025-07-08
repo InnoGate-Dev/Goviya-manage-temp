@@ -46,7 +46,10 @@ import {
   UpdateHarvestNotificationStatus,
 } from "@/service/harvestrequest";
 import { generateReferenceNumber } from "../util/referanceNumGen";
-import { getApprovedHarvestNotifications } from "@/service/driverAllocationService";
+import {
+  allocateDriver,
+  getApprovedHarvestNotifications,
+} from "@/service/driverAllocationService";
 import { fetchDrivers } from "@/service/driverService";
 
 // Enhanced Product interface to include price details
@@ -130,7 +133,7 @@ export const DriverAllocationHarvestRequests = () => {
   // Action menu items including drivers
   const generateActionItems = (drivers: Driver[]) => [
     ...drivers.map((driver) => ({
-      value: `assign_driver_${driver.plate_no}`,
+      value: `${driver.id}`,
       label: `Assign Driver: ${driver.name} (${driver.plate_no})`,
       icon: User,
     })),
@@ -214,6 +217,7 @@ export const DriverAllocationHarvestRequests = () => {
         `Action "${selectedAction}" executed for request:`,
         selectedRequest.id,
       );
+      await allocateDriver(selectedRequest.id, selectedAction);
     } catch (error) {
       console.error("Error executing action:", error);
     } finally {
@@ -526,7 +530,7 @@ export const DriverAllocationHarvestRequests = () => {
                         className="flex items-center gap-2"
                       >
                         <MoreHorizontal className="h-4 w-4" />
-                        Actions
+                        Allocate Driver
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -547,9 +551,9 @@ export const DriverAllocationHarvestRequests = () => {
       <Dialog open={isActionModalOpen} onOpenChange={setIsActionModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Select Action</DialogTitle>
+            <DialogTitle>Select Driver</DialogTitle>
             <DialogDescription>
-              Choose an action for request{" "}
+              Choose a Driver to pick up harvest{" "}
               <span className="font-mono">
                 {selectedRequest?.referenceNumber}
               </span>
@@ -583,7 +587,6 @@ export const DriverAllocationHarvestRequests = () => {
                           handleActionSelect(action.value, selectedRequest!)
                         }
                       >
-                        <Icon className="h-4 w-4" />
                         {action.label}
                       </Button>
                     );

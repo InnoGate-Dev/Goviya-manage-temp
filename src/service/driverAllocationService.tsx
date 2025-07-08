@@ -4,6 +4,7 @@ import {
   doc,
   getDocs,
   query,
+  setDoc,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -129,11 +130,12 @@ export const allocateDriver = async (
 ): Promise<void> => {
   try {
     const driverAllocationRef = doc(db, "driver_allocation", notificationId);
-    await updateDoc(driverAllocationRef, {
+    await setDoc(driverAllocationRef, {
+      // Using setDoc instead of updateDoc as it might be a new document
       notificationId: notificationId,
       driverId: driverId,
     });
-    UpdateHarvestNotificationStatus(notificationId, "Driver Allocated");
+    await UpdateHarvestNotificationStatus(notificationId, "Driver Allocated"); // Added await
   } catch (error) {
     console.error("Error allocating driver:", error);
     throw error;
@@ -147,10 +149,8 @@ export const updateDriverAllocation = async (
   try {
     const driverAllocationRef = doc(db, "driver_allocation", notificationId);
     await updateDoc(driverAllocationRef, {
-      notificationId: notificationId,
-      driverId: driverId,
+      driverId: driverId, // Removed redundant notificationId as it's the document ID
     });
-    // UpdateHarvestNotificationStatus(notificationId, "Driver Allocated");
   } catch (error) {
     console.error("Error updating driver allocation:", error);
     throw error;

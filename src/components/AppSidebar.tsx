@@ -102,7 +102,7 @@ const menuItems = [
   },
   {
     title: "Harvest Payment",
-    url: "/stock",
+    url: "/payment",
     icon: Banknote,
   },
 ];

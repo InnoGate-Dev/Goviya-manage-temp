@@ -22,6 +22,7 @@ import Helpdesk from "./pages/Helpdesk";
 import FarmerBankDetails from "./pages/farmerBankdetail";
 import ProductStockManager from "./pages/stocks";
 import { PendingPickUps } from "./pages/ToPickUp";
+import PendingPayments from "./pages/payment";
 
 const queryClient = new QueryClient();
 
@@ -164,6 +165,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <FarmerDetails />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/payment"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <PendingPayments />
                   </AppLayout>
                 </ProtectedRoute>
               }

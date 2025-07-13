@@ -2,30 +2,26 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import { useEffect, useState } from 'react';
+import { getMonthlyData, getHarvestTypeData, getAdvertisementData } from '@/service/dashboardService';
 
-// Sample data for charts
-const monthlyFarmersData = [
-  { month: 'Jan', farmers: 1050, requests: 18 },
-  { month: 'Feb', farmers: 1120, requests: 22 },
-  { month: 'Mar', farmers: 1180, requests: 19 },
-  { month: 'Apr', farmers: 1200, requests: 25 },
-  { month: 'May', farmers: 1230, requests: 20 },
-  { month: 'Jun', farmers: 1247, requests: 23 },
-];
+// Define interfaces for chart data
+interface MonthlyData {
+  month: string;
+  farmers: number;
+  requests: number;
+}
 
-const harvestTypeData = [
-  { name: 'Rice', value: 45, color: '#22c55e' },
-  { name: 'Wheat', value: 25, color: '#f59e0b' },
-  { name: 'Corn', value: 20, color: '#3b82f6' },
-  { name: 'Other', value: 10, color: '#8b5cf6' },
-];
+interface HarvestTypeData {
+  name: string;
+  value: number;
+  color: string;
+}
 
-const advertisementData = [
-  { category: 'Equipment', count: 8 },
-  { category: 'Seeds', count: 4 },
-  { category: 'Fertilizer', count: 2 },
-  { category: 'Services', count: 1 },
-];
+interface AdvertisementData {
+  category: string;
+  count: number;
+}
 
 const chartConfig = {
   farmers: {
@@ -39,6 +35,34 @@ const chartConfig = {
 };
 
 export const DashboardCharts = () => {
+  const [monthlyFarmersData, setMonthlyFarmersData] = useState<MonthlyData[]>([]);
+  const [harvestTypeData, setHarvestTypeData] = useState<HarvestTypeData[]>([]);
+  const [advertisementData, setAdvertisementData] = useState<AdvertisementData[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchChartData = async () => {
+      try {
+        // Fetch all chart data in parallel
+        const [monthlyData, harvestData, adsData] = await Promise.all([
+          getMonthlyData(),
+          getHarvestTypeData(),
+          getAdvertisementData()
+        ]);
+
+        setMonthlyFarmersData(monthlyData);
+        setHarvestTypeData(harvestData);
+        setAdvertisementData(adsData);
+      } catch (error) {
+        console.error('Error fetching chart data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchChartData();
+  }, []);
+
   return (
     <div className="grid gap-6 md:grid-cols-2">
       {/* Farmers Growth Chart */}

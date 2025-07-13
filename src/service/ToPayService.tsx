@@ -39,3 +39,6 @@ export const GetAllPendingPayments = async () => {
     throw error;
   }
 };
+
+const PayHarvestNotification = () => {};
+const PayDriverAllcoation = () => {};

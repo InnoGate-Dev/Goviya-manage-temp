@@ -35,7 +35,11 @@ import {
   Loader2,
 } from "lucide-react";
 import { GetBankDetailsByFarmerId } from "@/service/bankservice";
-import { GetAllPendingPayments } from "@/service/ToPayService";
+import {
+  GetAllPendingPayments,
+  PayDriverAllcoationStateUpdate,
+  PayHarvestNotificationStateUpdate,
+} from "@/service/ToPayService";
 
 // Enhanced interfaces based on the actual data structure
 interface Product {
@@ -204,7 +208,9 @@ export default function PendingPayments() {
         "Payment confirmed for notification ID:",
         selectedRequest.notificationId,
       );
-      await fetchPendingPayments();
+      await PayHarvestNotificationStateUpdate(selectedRequest.notificationId);
+      await PayDriverAllcoationStateUpdate(selectedRequest.notificationId);
+      await fetchPendingPayments(); //Added to refresh the UI after successful payment
     } catch (error) {
       console.error("Error processing payment confirmation:", error);
       setError("Failed to process payment confirmation. Please try again.");

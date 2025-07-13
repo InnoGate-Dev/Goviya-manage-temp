@@ -1,6 +1,8 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, FileText, Megaphone, AlertCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { getDashboardStats } from '@/service/dashboardService';
 
 interface StatsData {
   activeFarmers: number;
@@ -10,13 +12,28 @@ interface StatsData {
 }
 
 export const DashboardStats = () => {
-  // Mock data - in real app this would come from API
-  const stats: StatsData = {
-    activeFarmers: 1247,
-    harvestRequests: 23,
-    advertisements: 15,
-    unreadMessages: 8,
-  };
+  const [stats, setStats] = useState<StatsData>({
+    activeFarmers: 0,
+    harvestRequests: 0,
+    advertisements: 0,
+    unreadMessages: 0,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const data = await getDashboardStats();
+        setStats(data);
+      } catch (error) {
+        console.error('Error fetching dashboard stats:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+  }, []);
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

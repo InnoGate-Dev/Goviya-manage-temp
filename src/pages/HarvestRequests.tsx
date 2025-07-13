@@ -275,9 +275,11 @@ const HarvestRequests = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Harvest Requests</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          Harvest Notification
+        </h1>
         <p className="text-muted-foreground">
-          Manage and review harvest requests from farmers.
+          Manage and review harvest notification from farmers.
         </p>
       </div>
 
@@ -285,7 +287,7 @@ const HarvestRequests = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Pending Requests
+              Pending Notification
             </CardTitle>
             <Clock className="h-4 w-4 text-yellow-500" />
           </CardHeader>
@@ -345,9 +347,9 @@ const HarvestRequests = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Harvest Requests</CardTitle>
+          <CardTitle>Harvest Notification</CardTitle>
           <CardDescription>
-            Review and manage harvest requests from farmers.
+            Review and manage harvest notification from farmers.
           </CardDescription>
         </CardHeader>
         <CardContent>

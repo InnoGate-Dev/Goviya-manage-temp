@@ -74,7 +74,7 @@ const menuItems = [
     icon: Tractor,
   },
   {
-    title: "Harvest Requests",
+    title: "Harvest Notification",
     url: "/harvest-requests",
     icon: Wheat,
     adminOnly: true,

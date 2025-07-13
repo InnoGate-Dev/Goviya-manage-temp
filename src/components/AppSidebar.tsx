@@ -29,7 +29,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const menuItems = [
   {
@@ -95,15 +95,33 @@ const menuItems = [
     url: "/stock",
     icon: Box,
   },
+  {
+    title: "To Pick-up",
+    url: "/pending-pickups",
+    icon: Truck,
+  },
+  {
+    title: "Harvest Payment",
+    url: "/payment",
+    icon: Banknote,
+  },
 ];
 
 export function AppSidebar() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = () => {
     logout();
     navigate("/login");
+  };
+
+  const isActiveRoute = (url) => {
+    if (url === "/") {
+      return location.pathname === "/";
+    }
+    return location.pathname.startsWith(url);
   };
 
   return (
@@ -132,10 +150,20 @@ export function AppSidebar() {
                 ) {
                   return null;
                 }
+
+                const isActive = isActiveRoute(item.url);
+
                 return (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild>
-                      <a href={item.url} className="flex items-center gap-2">
+                    <SidebarMenuButton asChild isActive={isActive}>
+                      <a
+                        href={item.url}
+                        className={`flex items-center gap-2 ${
+                          isActive
+                            ? "bg-green-400 text-green-700 border-r-2 border-green-600"
+                            : "hover:bg-gray-300"
+                        }`}
+                      >
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
                       </a>

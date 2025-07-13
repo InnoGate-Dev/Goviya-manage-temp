@@ -17,10 +17,12 @@ import NotFound from "./pages/NotFound";
 import DriverManagement from "./pages/Driver";
 import ProductManagement from "./pages/productDetail";
 import FarmerDetails from "./pages/Farmerdetail";
-import DriverAllocation from "./pages/DriverAllocation";
+import { DriverAllocationHarvestRequests } from "./pages/DriverAllocation";
 import Helpdesk from "./pages/Helpdesk";
 import FarmerBankDetails from "./pages/farmerBankdetail";
 import ProductStockManager from "./pages/stocks";
+import { PendingPickUps } from "./pages/ToPickUp";
+import PendingPayments from "./pages/payment";
 
 const queryClient = new QueryClient();
 
@@ -73,6 +75,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <Helpdesk />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/pending-pickups"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <PendingPickUps />
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -142,7 +154,7 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <DriverAllocation />
+                    <DriverAllocationHarvestRequests />
                   </AppLayout>
                 </ProtectedRoute>
               }
@@ -153,6 +165,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <FarmerDetails />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/payment"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <PendingPayments />
                   </AppLayout>
                 </ProtectedRoute>
               }

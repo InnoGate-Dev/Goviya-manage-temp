@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-
 import {
   Wheat,
   CheckCircle,
@@ -41,12 +40,22 @@ import {
   User,
   Phone,
   Mail,
+  Coins,
 } from "lucide-react";
-import { getAllHarvestNotifications } from "@/service/harvestrequest";
+import {
+  getAllHarvestNotifications,
+  UpdateHarvestNotification,
+  UpdateHarvestNotificationStatus,
+} from "@/service/harvestrequest";
+import { generateReferenceNumber } from "../util/referanceNumGen";
 
+// Enhanced Product interface to include price details
 interface Product {
   amount: number;
   productName: string;
+  price?: number;
+  productTotal?: number;
+  productDetails?: any;
 }
 
 interface PickupLocation {
@@ -83,6 +92,7 @@ interface HarvestNotification {
   notes: string;
   pickup_location: PickupLocation;
   price: number;
+  totalPrice?: number;
   products: Product[];
   referenceNumber: string;
   status: string;
@@ -101,7 +111,15 @@ const HarvestRequests = () => {
       try {
         setLoading(true);
         const data = await getAllHarvestNotifications();
-        setNotifications(data || []);
+        // Assign a unique reference number to each notification
+        const notificationsWithRef = data.map(
+          (notification: HarvestNotification) => ({
+            ...notification,
+            referenceNumber:
+              notification.referenceNumber || generateReferenceNumber(),
+          }),
+        );
+        setNotifications(notificationsWithRef || []);
       } catch (error) {
         console.error("Error fetching harvest notifications:", error);
       } finally {
@@ -112,25 +130,73 @@ const HarvestRequests = () => {
     fetchNotifications();
   }, []);
 
-  const approveRequest = (requestId: string) => {
-    setNotifications(
-      notifications.map((req) =>
-        req.id === requestId ? { ...req, status: "Approved" } : req,
-      ),
-    );
-    console.log(`Harvest request ${requestId} approved`);
+  const approveRequest = async (request: HarvestNotification) => {
+    try {
+      // Calculate total price from products
+      const calculatedTotalPrice = request.products.reduce(
+        (sum, product) => sum + (product.productTotal || 0),
+        0,
+      );
+
+      // Prepare the update data with raw numeric values
+      const harvestNotificationUpdates = {
+        status: "Approved",
+        referenceNumber: request.referenceNumber,
+        // Update products with price information
+        products: request.products.map((product) => ({
+          productName: product.productName,
+          amount: product.amount,
+          price: product.price || 0, // Store raw numeric price
+          productTotal: product.productTotal || 0, // Store raw numeric total
+        })),
+        // Store raw numeric total price
+        totalPrice: calculatedTotalPrice,
+        // Keep the original price field for compatibility
+        price: calculatedTotalPrice,
+        // Add timestamp for approval
+        approvedAt: new Date(),
+      };
+
+      // Update the database
+      await UpdateHarvestNotification(request.id, harvestNotificationUpdates);
+
+      // Update local state
+      setNotifications(
+        notifications.map((req) =>
+          req.id === request.id
+            ? { ...req, status: "Approved", totalPrice: calculatedTotalPrice }
+            : req,
+        ),
+      );
+
+      console.log(`Harvest request ${request.id} approved successfully`);
+    } catch (error) {
+      console.error("Error approving harvest request:", error);
+      // You might want to show an error message to the user here
+    }
   };
 
-  const rejectRequest = (requestId: string, reason?: string) => {
-    setNotifications(
-      notifications.map((req) =>
-        req.id === requestId ? { ...req, status: "Rejected" } : req,
-      ),
-    );
-    console.log(
-      `Harvest request ${requestId} rejected. Reason: ${reason || "No reason provided"}`,
-    );
-    setRejectionReason("");
+  const rejectRequest = async (requestId: string, reason?: string) => {
+    try {
+      // Update the database status
+      await UpdateHarvestNotificationStatus(requestId, "Rejected");
+
+      // Update local state
+      setNotifications(
+        notifications.map((req) =>
+          req.id === requestId ? { ...req, status: "Rejected" } : req,
+        ),
+      );
+
+      console.log(
+        `Harvest request ${requestId} rejected. Reason: ${reason || "No reason provided"}`,
+      );
+
+      setRejectionReason("");
+    } catch (error) {
+      console.error("Error rejecting harvest request:", error);
+      // You might want to show an error message to the user here
+    }
   };
 
   const getStatusIcon = (status: string) => {
@@ -168,7 +234,8 @@ const HarvestRequests = () => {
 
   const getTotalValue = () => {
     return notifications.reduce(
-      (total, notification) => total + (notification.price || 0),
+      (total, notification) =>
+        total + (notification.totalPrice || notification.price || 0),
       0,
     );
   };
@@ -187,6 +254,14 @@ const HarvestRequests = () => {
       return timestamp.toDate().toLocaleDateString();
     }
     return "N/A";
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "LKR",
+      minimumFractionDigits: 2,
+    }).format(amount);
   };
 
   if (loading) {
@@ -258,11 +333,11 @@ const HarvestRequests = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Value</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-500" />
+            <Coins className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${getTotalValue().toLocaleString()}
+              {formatCurrency(getTotalValue())}
             </div>
           </CardContent>
         </Card>
@@ -295,8 +370,7 @@ const HarvestRequests = () => {
                   <TableCell className="font-mono text-sm">
                     <div className="flex items-center gap-2">
                       <Hash className="h-4 w-4 text-gray-500" />
-                      {notification.referenceNumber ||
-                        notification.id.slice(0, 8)}
+                      {notification.referenceNumber}
                     </div>
                   </TableCell>
                   <TableCell className="font-medium">
@@ -316,7 +390,9 @@ const HarvestRequests = () => {
                     kg
                   </TableCell>
                   <TableCell className="font-medium text-green-600">
-                    ${(notification.price || 0).toLocaleString()}
+                    {formatCurrency(
+                      notification.totalPrice || notification.price || 0,
+                    )}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
@@ -348,22 +424,19 @@ const HarvestRequests = () => {
                           View Details
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                           <DialogTitle className="flex items-center gap-2">
                             <Receipt className="h-5 w-5" />
                             Harvest Request Details
                           </DialogTitle>
                           <DialogDescription>
-                            Request details for{" "}
-                            {selectedRequest?.referenceNumber ||
-                              selectedRequest?.id}
+                            Request details for {notification.referenceNumber}
                           </DialogDescription>
                         </DialogHeader>
 
                         {selectedRequest && (
                           <div className="space-y-6">
-                            {/* Header Information */}
                             <div className="bg-gray-50 p-4 rounded-lg">
                               <div className="grid grid-cols-2 gap-4">
                                 <div>
@@ -374,8 +447,7 @@ const HarvestRequests = () => {
                                     <div className="flex items-center gap-2">
                                       <Hash className="h-4 w-4 text-gray-500" />
                                       <span className="font-mono text-sm">
-                                        {selectedRequest.referenceNumber ||
-                                          selectedRequest.id}
+                                        {selectedRequest.referenceNumber}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -443,7 +515,6 @@ const HarvestRequests = () => {
                               </div>
                             </div>
 
-                            {/* Pickup Location */}
                             <div className="bg-blue-50 p-4 rounded-lg">
                               <h3 className="font-semibold text-lg mb-2">
                                 Pickup Location
@@ -458,7 +529,6 @@ const HarvestRequests = () => {
                               </div>
                             </div>
 
-                            {/* Products Table */}
                             <div>
                               <h3 className="font-semibold text-lg mb-3">
                                 Product Details
@@ -472,7 +542,13 @@ const HarvestRequests = () => {
                                       </TableHead>
                                       <TableHead>Product Name</TableHead>
                                       <TableHead className="text-right">
+                                        Unit Price
+                                      </TableHead>
+                                      <TableHead className="text-right">
                                         Quantity (kg)
+                                      </TableHead>
+                                      <TableHead className="text-right">
+                                        Total Price
                                       </TableHead>
                                     </TableRow>
                                   </TableHeader>
@@ -490,7 +566,19 @@ const HarvestRequests = () => {
                                             </div>
                                           </TableCell>
                                           <TableCell className="text-right">
+                                            {product.price
+                                              ? formatCurrency(product.price)
+                                              : "N/A"}
+                                          </TableCell>
+                                          <TableCell className="text-right">
                                             {product.amount.toLocaleString()} kg
+                                          </TableCell>
+                                          <TableCell className="text-right font-medium">
+                                            {product.productTotal
+                                              ? formatCurrency(
+                                                  product.productTotal,
+                                                )
+                                              : "N/A"}
                                           </TableCell>
                                         </TableRow>
                                       ),
@@ -500,7 +588,6 @@ const HarvestRequests = () => {
                               </div>
                             </div>
 
-                            {/* Notes */}
                             {selectedRequest.notes && (
                               <div className="bg-yellow-50 p-4 rounded-lg">
                                 <h3 className="font-semibold text-lg mb-2">
@@ -512,8 +599,10 @@ const HarvestRequests = () => {
                               </div>
                             )}
 
-                            {/* Summary */}
                             <div className="bg-gray-50 p-4 rounded-lg">
+                              <h3 className="font-semibold text-lg mb-3">
+                                Order Summary
+                              </h3>
                               <div className="space-y-2">
                                 <div className="flex justify-between items-center">
                                   <span className="text-sm">
@@ -534,20 +623,35 @@ const HarvestRequests = () => {
                                     {selectedRequest.products.length}
                                   </span>
                                 </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm">Subtotal:</span>
+                                  <span className="font-medium">
+                                    {formatCurrency(
+                                      selectedRequest.products.reduce(
+                                        (sum, p) => sum + (p.productTotal || 0),
+                                        0,
+                                      ),
+                                    )}
+                                  </span>
+                                </div>
                                 <div className="border-t my-2"></div>
                                 <div className="flex justify-between items-center text-lg font-bold">
                                   <span>Total Amount:</span>
                                   <span className="text-green-600">
-                                    $
-                                    {(
-                                      selectedRequest.price || 0
-                                    ).toLocaleString()}
+                                    {formatCurrency(
+                                      selectedRequest.totalPrice ||
+                                        selectedRequest.price ||
+                                        selectedRequest.products.reduce(
+                                          (sum, p) =>
+                                            sum + (p.productTotal || 0),
+                                          0,
+                                        ),
+                                    )}
                                   </span>
                                 </div>
                               </div>
                             </div>
 
-                            {/* Actions */}
                             {selectedRequest.status.toLowerCase() ===
                               "pending" && (
                               <div className="border-t pt-4">
@@ -557,7 +661,7 @@ const HarvestRequests = () => {
                                 <div className="flex gap-2">
                                   <Button
                                     onClick={() => {
-                                      approveRequest(selectedRequest.id);
+                                      approveRequest(selectedRequest);
                                       setIsDialogOpen(false);
                                     }}
                                     className="flex items-center gap-2"
@@ -565,66 +669,20 @@ const HarvestRequests = () => {
                                     <CheckCircle className="h-4 w-4" />
                                     Approve Request
                                   </Button>
-                                  <Dialog>
-                                    <DialogTrigger asChild>
-                                      <Button
-                                        variant="destructive"
-                                        className="flex items-center gap-2"
-                                      >
-                                        <XCircle className="h-4 w-4" />
-                                        Reject Request
-                                      </Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                      <DialogHeader>
-                                        <DialogTitle>
-                                          Reject Harvest Request
-                                        </DialogTitle>
-                                        <DialogDescription>
-                                          Please provide a reason for rejecting
-                                          request{" "}
-                                          {selectedRequest.referenceNumber ||
-                                            selectedRequest.id}
-                                          .
-                                        </DialogDescription>
-                                      </DialogHeader>
-                                      <div className="space-y-4">
-                                        <div>
-                                          <Label htmlFor="rejection-reason">
-                                            Rejection Reason
-                                          </Label>
-                                          <Textarea
-                                            id="rejection-reason"
-                                            placeholder="Enter reason for rejection..."
-                                            value={rejectionReason}
-                                            onChange={(e) =>
-                                              setRejectionReason(e.target.value)
-                                            }
-                                            className="min-h-[100px]"
-                                          />
-                                        </div>
-                                        <div className="flex gap-2">
-                                          <Button
-                                            onClick={() => {
-                                              rejectRequest(
-                                                selectedRequest.id,
-                                                rejectionReason,
-                                              );
-                                              setIsDialogOpen(false);
-                                            }}
-                                            variant="destructive"
-                                          >
-                                            Confirm Rejection
-                                          </Button>
-                                          <DialogTrigger asChild>
-                                            <Button variant="outline">
-                                              Cancel
-                                            </Button>
-                                          </DialogTrigger>
-                                        </div>
-                                      </div>
-                                    </DialogContent>
-                                  </Dialog>
+                                  <Button
+                                    variant="destructive"
+                                    className="flex items-center gap-2"
+                                    onClick={() => {
+                                      rejectRequest(
+                                        selectedRequest.id,
+                                        rejectionReason,
+                                      );
+                                      setIsDialogOpen(false);
+                                    }}
+                                  >
+                                    <XCircle className="h-4 w-4" />
+                                    Reject Request
+                                  </Button>
                                 </div>
                               </div>
                             )}

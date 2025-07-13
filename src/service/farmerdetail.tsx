@@ -1,3 +1,4 @@
+import exp from "constants";
 import { db } from "../firebase";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 
@@ -21,4 +22,9 @@ export const getfarmerdeatailbyId = async (id: string) => {
     console.error("Error fetching farmer details:", error);
     throw error;
   }
+};
+
+export const GetTotalFarmer = async () => {
+  const querySnapshot = await getDocs(collection(db, "user_data"));
+  return querySnapshot.docs.length;
 };

@@ -74,6 +74,11 @@ const menuItems = [
     icon: Tractor,
   },
   {
+    title: "Add Harvest to system",
+    url: "/harvest",
+    icon: Wheat,
+  },
+  {
     title: "Harvest Notification",
     url: "/harvest-requests",
     icon: Wheat,

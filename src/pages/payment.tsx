@@ -30,10 +30,16 @@ import {
   Receipt,
   AlertCircle,
   RefreshCw,
+  Building2,
+  UserCheck,
+  Loader2,
 } from "lucide-react";
-import { GetAllPendingPayments } from "@/service/ToPayService";
-
-// Import the Firebase service functio
+import { GetBankDetailsByFarmerId } from "@/service/bankservice";
+import {
+  GetAllPendingPayments,
+  PayDriverAllcoationStateUpdate,
+  PayHarvestNotificationStateUpdate,
+} from "@/service/ToPayService";
 
 // Enhanced interfaces based on the actual data structure
 interface Product {
@@ -42,6 +48,13 @@ interface Product {
   price?: number;
   productTotal?: number;
   productDetails?: any;
+}
+
+interface BankDetails {
+  accountHolder: string;
+  bankAccountNumber: string;
+  bankName: string;
+  bankBranch: string;
 }
 
 interface PickupLocation {
@@ -113,48 +126,45 @@ export default function PendingPayments() {
   const [error, setError] = useState<string | null>(null);
   const [selectedRequest, setSelectedRequest] =
     useState<PendingPaymentItem | null>(null);
-  const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
-  const [selectedAction, setSelectedAction] = useState<string>("");
-  const [isActionModalOpen, setIsActionModalOpen] = useState(false);
-  const [searchValue, setSearchValue] = useState("");
+  const [bankDetails, setBankDetails] = useState<BankDetails | null>(null);
+  const [loadingBankDetails, setLoadingBankDetails] = useState(false);
+  const [bankDetailsError, setBankDetailsError] = useState<string | null>(null);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [isPaymentConfirmationOpen, setIsPaymentConfirmationOpen] =
+    useState(false);
   const [refreshing, setRefreshing] = useState(false);
-
-  // Payment action items
-  const actionItems = [
-    {
-      value: "process_payment",
-      label: "Process Payment",
-      icon: DollarSign,
-    },
-    {
-      value: "mark_paid",
-      label: "Mark as Paid",
-      icon: CheckCircle,
-    },
-    {
-      value: "generate_receipt",
-      label: "Generate Receipt",
-      icon: Receipt,
-    },
-    {
-      value: "contact_farmer",
-      label: "Contact Farmer",
-      icon: Phone,
-    },
-  ];
-
-  const filteredActions = actionItems.filter((item) =>
-    item.label.toLowerCase().includes(searchValue.toLowerCase()),
-  );
 
   const fetchPendingPayments = async () => {
     try {
       setError(null);
       const data = await GetAllPendingPayments();
+      console.log("Pending payments data:", data);
       setPendingPayments(data || []);
     } catch (error) {
       console.error("Error fetching pending payments:", error);
       setError("Failed to load pending payments. Please try again.");
+    }
+  };
+
+  const fetchBankDetails = async (farmerId: string) => {
+    try {
+      setLoadingBankDetails(true);
+      setBankDetailsError(null);
+      const data = await GetBankDetailsByFarmerId(farmerId);
+      console.log("Bank details data:", data);
+      // Handle the case where data might be an array and we need the first item
+      if (Array.isArray(data) && data.length > 0) {
+        setBankDetails(data[0]);
+      } else if (data && !Array.isArray(data)) {
+        setBankDetails(data);
+      } else {
+        setBankDetails(null);
+      }
+    } catch (error) {
+      console.error("Error fetching bank details:", error);
+      setBankDetailsError("Failed to load bank details. Please try again.");
+    } finally {
+      setLoadingBankDetails(false);
     }
   };
 
@@ -174,41 +184,40 @@ export default function PendingPayments() {
     setRefreshing(false);
   };
 
-  const openActionModal = (request: PendingPaymentItem) => {
+  const handleGetDetails = async (request: PendingPaymentItem) => {
     setSelectedRequest(request);
-    setIsActionModalOpen(true);
-    setSearchValue("");
+    setBankDetails(null);
+    setIsDetailsModalOpen(true);
+
+    // Fetch bank details using farmer_id from the notification
+    if (request.notification.farmer_id) {
+      await fetchBankDetails(request.notification.farmer_id);
+    }
   };
 
-  const handleActionSelect = (action: string, request: PendingPaymentItem) => {
-    setSelectedAction(action);
-    setSelectedRequest(request);
-    setIsConfirmationOpen(true);
-    setIsActionModalOpen(false);
+  const handlePaymentConfirmation = () => {
+    setIsDetailsModalOpen(false);
+    setIsPaymentConfirmationOpen(true);
   };
 
-  const executeAction = async () => {
-    if (!selectedRequest || !selectedAction) return;
+  const executePaymentConfirmation = async () => {
+    if (!selectedRequest) return;
 
     try {
       console.log(
-        `Action "${selectedAction}" executed for payment request:`,
-        selectedRequest.id,
+        "Payment confirmed for notification ID:",
+        selectedRequest.notificationId,
       );
-
-      // Here you would implement the actual payment processing logic
-      // For now, we'll just log the action
-      // await updateDriverAllocation(selectedRequest.id, "paid");
-
-      // Refresh data after action
-      await fetchPendingPayments();
+      await PayHarvestNotificationStateUpdate(selectedRequest.notificationId);
+      await PayDriverAllcoationStateUpdate(selectedRequest.notificationId);
+      await fetchPendingPayments(); //Added to refresh the UI after successful payment
     } catch (error) {
-      console.error("Error executing payment action:", error);
-      setError("Failed to execute payment action. Please try again.");
+      console.error("Error processing payment confirmation:", error);
+      setError("Failed to process payment confirmation. Please try again.");
     } finally {
-      setIsConfirmationOpen(false);
-      setSelectedAction("");
+      setIsPaymentConfirmationOpen(false);
       setSelectedRequest(null);
+      setBankDetails(null);
     }
   };
 
@@ -286,16 +295,6 @@ export default function PendingPayments() {
       currency: "LKR",
       minimumFractionDigits: 2,
     }).format(amount);
-  };
-
-  const getActionIcon = (action: string) => {
-    const item = actionItems.find((item) => item.value === action);
-    return item ? item.icon : Clock;
-  };
-
-  const getActionLabel = (action: string) => {
-    const item = actionItems.find((item) => item.value === action);
-    return item ? item.label : action;
   };
 
   if (loading) {
@@ -540,11 +539,11 @@ export default function PendingPayments() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => openActionModal(payment)}
+                        onClick={() => handleGetDetails(payment)}
                         className="flex items-center gap-2"
                       >
                         <MoreHorizontal className="h-4 w-4" />
-                        Process
+                        Get Details
                       </Button>
                     </td>
                   </tr>
@@ -561,94 +560,201 @@ export default function PendingPayments() {
         </div>
       </div>
 
-      {/* Action Modal */}
-      <Dialog open={isActionModalOpen} onOpenChange={setIsActionModalOpen}>
-        <DialogContent className="sm:max-w-md">
+      {/* Details Modal */}
+      <Dialog open={isDetailsModalOpen} onOpenChange={setIsDetailsModalOpen}>
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Process Payment</DialogTitle>
+            <DialogTitle>Payment Details</DialogTitle>
             <DialogDescription>
-              Select an action for payment{" "}
+              Payment information for reference{" "}
               <span className="font-mono">
                 {selectedRequest?.notification.referenceNumber}
               </span>
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search actions..."
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                className="pl-10"
-              />
+
+          <div className="space-y-6">
+            {/* Farmer Information */}
+            <div className="bg-gray-50 rounded-lg p-4">
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                <User className="h-4 w-4" />
+                Farmer Information
+              </h3>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-gray-600">Name:</span>
+                  <div className="font-medium">
+                    {selectedRequest?.notification.farmerDetails?.name}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-gray-600">Email:</span>
+                  <div className="font-medium">
+                    {selectedRequest?.notification.farmerDetails?.email}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-gray-600">Phone:</span>
+                  <div className="font-medium">
+                    {
+                      selectedRequest?.notification.farmerDetails
+                        ?.contact_number
+                    }
+                  </div>
+                </div>
+                <div>
+                  <span className="text-gray-600">NIC:</span>
+                  <div className="font-medium">
+                    {selectedRequest?.notification.farmerDetails?.nic}
+                  </div>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-gray-600">Address:</span>
+                  <div className="font-medium">
+                    {selectedRequest?.notification.farmerDetails?.address}
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="max-h-60 overflow-y-auto">
-              {filteredActions.length === 0 ? (
-                <div className="p-4 text-center text-gray-500">
-                  No actions found.
+
+            {/* Bank Details */}
+            <div className="bg-blue-50 rounded-lg p-4">
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                <Building2 className="h-4 w-4" />
+                Bank Details
+              </h3>
+
+              {loadingBankDetails ? (
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading bank details...
+                </div>
+              ) : bankDetailsError ? (
+                <div className="text-sm text-red-600">{bankDetailsError}</div>
+              ) : bankDetails ? (
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-600">Account Holder:</span>
+                    <div className="font-medium">
+                      {bankDetails.accountHolder}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Account Number:</span>
+                    <div className="font-medium font-mono">
+                      {bankDetails.bankAccountNumber}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Bank Name:</span>
+                    <div className="font-medium">{bankDetails.bankName}</div>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Branch:</span>
+                    <div className="font-medium">{bankDetails.bankBranch}</div>
+                  </div>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {filteredActions.map((action) => {
-                    const Icon = action.icon;
-                    return (
-                      <Button
-                        key={action.value}
-                        variant="outline"
-                        className="w-full justify-start gap-2"
-                        onClick={() =>
-                          handleActionSelect(action.value, selectedRequest!)
-                        }
-                      >
-                        <Icon className="h-4 w-4" />
-                        {action.label}
-                      </Button>
-                    );
-                  })}
+                <div className="text-sm text-gray-600">
+                  No bank details available
                 </div>
               )}
             </div>
+
+            {/* Payment Summary */}
+            <div className="bg-green-50 rounded-lg p-4">
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                <DollarSign className="h-4 w-4" />
+                Payment Summary
+              </h3>
+              <div className="space-y-2 text-sm">
+                {selectedRequest?.notification.products.map(
+                  (product, index) => (
+                    <div key={index} className="flex justify-between">
+                      <span>
+                        {product.productName} ({product.amount} kg)
+                      </span>
+                      <span className="font-medium">
+                        {formatCurrency(product.productTotal || 0)}
+                      </span>
+                    </div>
+                  ),
+                )}
+                <div className="border-t pt-2 flex justify-between font-semibold">
+                  <span>Total Amount:</span>
+                  <span className="text-green-600">
+                    {formatCurrency(
+                      selectedRequest?.notification.totalPrice ||
+                        selectedRequest?.notification.price ||
+                        0,
+                    )}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex justify-end mt-4">
+
+          <div className="flex justify-end gap-2 mt-6">
             <Button
               variant="outline"
-              onClick={() => setIsActionModalOpen(false)}
+              onClick={() => setIsDetailsModalOpen(false)}
             >
               Cancel
+            </Button>
+            <Button
+              onClick={handlePaymentConfirmation}
+              disabled={!bankDetails}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              Proceed to Payment
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Confirmation Dialog */}
-      <Dialog open={isConfirmationOpen} onOpenChange={setIsConfirmationOpen}>
+      {/* Payment Confirmation Dialog */}
+      <Dialog
+        open={isPaymentConfirmationOpen}
+        onOpenChange={setIsPaymentConfirmationOpen}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {selectedAction &&
-                React.createElement(getActionIcon(selectedAction), {
-                  className: "h-5 w-5",
-                })}
-              Confirm Payment Action
+              <CheckCircle className="h-5 w-5 text-green-600" />
+              Confirm Payment
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to{" "}
-              {getActionLabel(selectedAction).toLowerCase()} for{" "}
+              Are you sure you want to confirm the payment for reference{" "}
               <span className="font-mono">
                 {selectedRequest?.notification.referenceNumber}
               </span>
               ?
             </DialogDescription>
           </DialogHeader>
+
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-yellow-600" />
+              <span className="text-sm font-medium text-yellow-800">
+                This action cannot be undone. Please ensure the payment has been
+                processed successfully.
+              </span>
+            </div>
+          </div>
+
           <div className="flex justify-end gap-2 mt-4">
             <Button
               variant="outline"
-              onClick={() => setIsConfirmationOpen(false)}
+              onClick={() => setIsPaymentConfirmationOpen(false)}
             >
               Cancel
             </Button>
-            <Button onClick={executeAction}>Confirm</Button>
+            <Button
+              onClick={executePaymentConfirmation}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              Confirm Payment
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

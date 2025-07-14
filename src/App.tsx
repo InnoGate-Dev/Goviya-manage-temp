@@ -23,6 +23,7 @@ import FarmerBankDetails from "./pages/farmerBankdetail";
 import ProductStockManager from "./pages/stocks";
 import { PendingPickUps } from "./pages/ToPickUp";
 import PendingPayments from "./pages/payment";
+import { AddHarvestToSystem } from "./pages/AddHarvestToSystem";
 
 const queryClient = new QueryClient();
 
@@ -85,6 +86,16 @@ const App = () => (
                 <ProtectedRoute>
                   <AppLayout>
                     <PendingPickUps />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/harvest"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <AddHarvestToSystem />
                   </AppLayout>
                 </ProtectedRoute>
               }

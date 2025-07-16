@@ -133,6 +133,7 @@ export const allocateDriver = async (
     const driverAllocationRef = doc(db, "driver_allocation", notificationId);
     await setDoc(driverAllocationRef, {
       // Using setDoc instead of updateDoc as it might be a new document
+      isSystemAdded: false,
       notificationId: notificationId,
       driverId: driverId,
       status: "Pending Pickup",

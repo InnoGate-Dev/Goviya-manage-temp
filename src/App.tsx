@@ -101,6 +101,16 @@ const App = () => (
               }
             />
             <Route
+              path="/evaluation"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <AddHarvestToSystem />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/messages"
               element={
                 <ProtectedRoute>

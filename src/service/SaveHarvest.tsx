@@ -1,5 +1,12 @@
 import { db } from "@/firebase";
-import { addDoc, collection, getDocs } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 
 interface HarvestAmount {
   referenceNumber: string;
@@ -18,6 +25,19 @@ interface ProductData {
 //save actual product amount
 export const AddToSystem = async (data: HarvestAmount) => {
   await addDoc(collection(db, "Recievd_Harvest"), data);
+
+  const notificationQuery = query(
+    collection(db, "harvest_notification"),
+    where("referenceNumber", "==", data.referenceNumber),
+  );
+
+  const querySnapshot = await getDocs(notificationQuery);
+
+  for (const docSnap of querySnapshot.docs) {
+    await updateDoc(docSnap.ref, {
+      isSystemAdded: true,
+    });
+  }
 };
 
 //get data for conparison

@@ -180,6 +180,11 @@ export async function GetHarvestNotificationById(notificationId) {
 
     const notificationData = docSnap.data();
 
+    // ✅ Filter manually
+    if (notificationData.isSystemAdded === true) {
+      throw new Error("Document is system added and not allowed.");
+    }
+
     // Get farmer details
     let farmerDetails = null;
     if (notificationData.farmer_id) {
@@ -196,7 +201,6 @@ export async function GetHarvestNotificationById(notificationId) {
     return {
       ...notificationData,
       farmerDetails,
-      notificationData,
     };
   } catch (error) {
     console.error("Error getting harvest notification by ID:", error);

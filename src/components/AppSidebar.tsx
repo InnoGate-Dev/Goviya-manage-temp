@@ -14,6 +14,7 @@ import {
   HelpCircle,
   Banknote,
   Box,
+  TicketCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -112,6 +113,12 @@ const menuItems = [
     title: "Harvest Payment",
     url: "/payment",
     icon: Banknote,
+    adminOnly: true,
+  },
+  {
+    title: "Evaluation",
+    url: "/evaluation",
+    icon: TicketCheck,
     adminOnly: true,
   },
 ];

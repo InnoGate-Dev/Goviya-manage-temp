@@ -91,7 +91,7 @@ const App = () => (
               }
             />
             <Route
-              path="/harvest"
+              path="/harvest-system"
               element={
                 <ProtectedRoute>
                   <AppLayout>

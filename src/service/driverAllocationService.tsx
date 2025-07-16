@@ -20,6 +20,7 @@ export async function getApprovedHarvestNotifications() {
       where("isActive", "==", true),
       where("status", "==", "Approved"),
     );
+
     const querySnapshot = await getDocs(q);
     const notifications = [];
 

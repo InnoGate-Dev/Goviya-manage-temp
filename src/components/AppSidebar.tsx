@@ -75,7 +75,7 @@ const menuItems = [
   },
   {
     title: "Add Harvest to system",
-    url: "/harvest",
+    url: "/harvest-system",
     icon: Wheat,
   },
   {

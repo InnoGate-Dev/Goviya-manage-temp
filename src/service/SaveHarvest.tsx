@@ -12,6 +12,7 @@ interface HarvestAmount {
   referenceNumber: string;
   farmer: string;
   products: ProductData[];
+  notificationId: string;
   //totalActualAmount: number;
 }
 
@@ -34,6 +35,19 @@ export const AddToSystem = async (data: HarvestAmount) => {
   const querySnapshot = await getDocs(notificationQuery);
 
   for (const docSnap of querySnapshot.docs) {
+    await updateDoc(docSnap.ref, {
+      isSystemAdded: true,
+    });
+  }
+
+  const driverAllocationQuery = query(
+    collection(db, "driver_allocation"),
+    where("notificationId", "==", data.notificationId),
+  );
+
+  const allocationSnapshot = await getDocs(driverAllocationQuery);
+
+  for (const docSnap of allocationSnapshot.docs) {
     await updateDoc(docSnap.ref, {
       isSystemAdded: true,
     });

@@ -8,6 +8,7 @@ export const GetAllPickups = async () => {
     const q = query(
       collection(db, "driver_allocation"),
       where("status", "==", "complete"),
+      where("isSystemAdded", "==", false),
     );
     const querySnapshot = await getDocs(q);
     const pendingPickups = [];

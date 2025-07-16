@@ -270,6 +270,7 @@ export const AddHarvestToSystem = () => {
     if (!selectedRequest) return;
 
     AddToSystem({
+      notificationId: selectedRequest.notification.id,
       referenceNumber: selectedRequest.notification.referenceNumber,
       farmer: selectedRequest.notification.farmerDetails?.name,
       products: selectedRequest.notification.products.map((product) => ({

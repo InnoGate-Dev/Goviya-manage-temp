@@ -57,11 +57,13 @@ const menuItems = [
     title: "Advertisements",
     url: "/advertisements",
     icon: Megaphone,
+    adminOnly: true,
   },
   {
     title: "Pickup Drivers",
     url: "/driver-manage",
     icon: User,
+    adminOnly: true,
   },
   {
     title: "Driver Allocation",
@@ -82,12 +84,12 @@ const menuItems = [
     title: "Harvest Notification",
     url: "/harvest-requests",
     icon: Wheat,
-    adminOnly: true,
   },
   {
     title: "Farmer Bank Details",
     url: "/farmer-bank-details",
     icon: Banknote,
+    adminOnly: true,
   },
   {
     title: "Product",
@@ -99,6 +101,7 @@ const menuItems = [
     title: "Stock",
     url: "/stock",
     icon: Box,
+    adminOnly: true,
   },
   {
     title: "To Pick-up",
@@ -109,6 +112,7 @@ const menuItems = [
     title: "Harvest Payment",
     url: "/payment",
     icon: Banknote,
+    adminOnly: true,
   },
 ];
 

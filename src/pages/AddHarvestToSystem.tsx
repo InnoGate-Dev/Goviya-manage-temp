@@ -22,8 +22,10 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Wheat,
   CheckCircle,
@@ -56,8 +58,8 @@ import {
 import { fetchDrivers } from "@/service/driverService";
 import { GetAllPendingPickups } from "@/service/TopickupService";
 import { GetAllPickups } from "@/service/updateSystemService";
+import { AddToSystem } from "@/service/SaveHarvest";
 
-// Enhanced interfaces based on the actual data structure
 interface Product {
   amount: number;
   productName: string;
@@ -138,6 +140,10 @@ export const AddHarvestToSystem = () => {
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [tableSearchTerm, setTableSearchTerm] = useState("");
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [actualAmounts, setActualAmounts] = useState<{ [key: string]: number }>(
+    {},
+  );
 
   const loadDrivers = async () => {
     try {
@@ -150,7 +156,6 @@ export const AddHarvestToSystem = () => {
     }
   };
 
-  // Action menu items including drivers
   const generateActionItems = (drivers: Driver[]) => [
     ...drivers.map((driver) => ({
       value: `${driver.id}`,
@@ -171,11 +176,8 @@ export const AddHarvestToSystem = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // Fetch drivers
         const fetchedDrivers = await loadDrivers();
         setActionItems(generateActionItems(fetchedDrivers));
-
-        // Fetch pending pickups
         const data = await GetAllPickups();
         console.log("Pending pickups data:", data);
         setPendingPickups(data || []);
@@ -211,8 +213,6 @@ export const AddHarvestToSystem = () => {
         selectedRequest.id,
       );
       await updateDriverAllocation(selectedRequest.id, selectedAction);
-
-      // Refresh data after action
       const updatedData = await GetAllPendingPickups();
       setPendingPickups(updatedData || []);
     } catch (error) {
@@ -307,7 +307,6 @@ export const AddHarvestToSystem = () => {
     return item ? item.label : action;
   };
 
-  // Filter pickups based on search term
   const filteredPickups = pendingPickups.filter((pickup) => {
     const searchTerm = tableSearchTerm.toLowerCase();
     const farmerName =
@@ -322,6 +321,46 @@ export const AddHarvestToSystem = () => {
       driverName.includes(searchTerm)
     );
   });
+
+  const handleAddModalOpen = (request: PendingPickupItem) => {
+    setSelectedRequest(request);
+    // Initialize actual amounts with estimated amounts
+    const initialAmounts = request.notification.products.reduce(
+      (acc, product) => {
+        acc[product.productName] = product.amount;
+        return acc;
+      },
+      {} as { [key: string]: number },
+    );
+    setActualAmounts(initialAmounts);
+    setIsAddModalOpen(true);
+  };
+
+  const handleAmountChange = (productName: string, value: string) => {
+    setActualAmounts((prev) => ({
+      ...prev,
+      [productName]: parseFloat(value) || 0,
+    }));
+  };
+
+  const handleAddToSystem = () => {
+    if (selectedRequest) {
+      AddToSystem({
+        referenceNumber: selectedRequest.notification.referenceNumber,
+        farmer: selectedRequest.notification.farmerDetails?.name,
+        products: selectedRequest.notification.products.map((product) => ({
+          productName: product.productName,
+          estimatedAmount: product.amount,
+          actualAmount: actualAmounts[product.productName] || 0,
+          price: product.price,
+          // actualTotalPrice: product.price * actualAmounts[product.productName],
+        })),
+      });
+      setIsAddModalOpen(false);
+      setSelectedRequest(null);
+      setActualAmounts({});
+    }
+  };
 
   if (loading) {
     return (
@@ -533,11 +572,11 @@ export const AddHarvestToSystem = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => openActionModal(pickup)}
+                        onClick={() => handleAddModalOpen(pickup)}
                         className="flex items-center gap-2"
                       >
                         <MoreHorizontal className="h-4 w-4" />
-                        Manage
+                        Add
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -641,6 +680,73 @@ export const AddHarvestToSystem = () => {
             </Button>
             <Button onClick={executeAction}>Confirm</Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add to System Modal */}
+      <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Add Harvest to System</DialogTitle>
+            <DialogDescription>
+              Enter the actual amounts for pickup{" "}
+              <span className="font-mono">
+                {selectedRequest?.notification.referenceNumber}
+              </span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <h3 className="font-semibold">Notification Details</h3>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <span className="font-medium">Farmer: </span>
+                  {selectedRequest?.notification.farmerDetails?.name || "N/A"}
+                </div>
+                <div>
+                  <span className="font-medium">Reference: </span>
+                  {selectedRequest?.notification.referenceNumber}
+                </div>
+                <div>
+                  <span className="font-medium">Driver: </span>
+                  {selectedRequest?.driver?.name || "N/A"}
+                </div>
+                <div>
+                  <span className="font-medium">Date: </span>
+                  {selectedRequest &&
+                    formatDate(selectedRequest.notification.created_at)}
+                </div>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <h3 className="font-semibold">Product Amounts</h3>
+              {selectedRequest?.notification.products.map((product, index) => (
+                <div key={index} className="space-y-2">
+                  <Label htmlFor={`amount-${index}`}>
+                    {product.productName} (Expected Amount:{" "}
+                    {product.amount.toLocaleString()} kg)
+                  </Label>
+                  <Input
+                    id={`amount-${index}`}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={actualAmounts[product.productName] || ""}
+                    onChange={(e) =>
+                      handleAmountChange(product.productName, e.target.value)
+                    }
+                    placeholder="Enter actual amount in kg"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleAddToSystem}>Add to System</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

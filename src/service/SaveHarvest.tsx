@@ -2,9 +2,11 @@ import { db } from "@/firebase";
 import {
   addDoc,
   collection,
+  doc,
+  getDoc,
   getDocs,
-  query,
   updateDoc,
+  query,
   where,
 } from "firebase/firestore";
 
@@ -12,8 +14,9 @@ interface HarvestAmount {
   referenceNumber: string;
   farmer: string;
   products: ProductData[];
-  notificationId: string;
-  //totalActualAmount: number;
+  notificationDocId: string;
+  driverId: string;
+  farmerId: string;
 }
 
 interface ProductData {
@@ -23,26 +26,28 @@ interface ProductData {
   price: number;
 }
 
-//save actual product amount
+// Save actual product amount
 export const AddToSystem = async (data: HarvestAmount) => {
+  // Add to Recievd_Harvest collection
+  console.log("Data for save :", data);
   await addDoc(collection(db, "Recievd_Harvest"), data);
 
-  const notificationQuery = query(
-    collection(db, "harvest_notification"),
-    where("referenceNumber", "==", data.referenceNumber),
+  // ✅ Update `harvest_notification` using document ID
+  const notificationRef = doc(
+    db,
+    "harvest_notification",
+    data.notificationDocId,
   );
-
-  const querySnapshot = await getDocs(notificationQuery);
-
-  for (const docSnap of querySnapshot.docs) {
-    await updateDoc(docSnap.ref, {
+  const notificationSnap = await getDoc(notificationRef);
+  if (notificationSnap.exists()) {
+    await updateDoc(notificationRef, {
       isSystemAdded: true,
     });
   }
 
   const driverAllocationQuery = query(
     collection(db, "driver_allocation"),
-    where("notificationId", "==", data.notificationId),
+    where("notificationId", "==", data.notificationDocId),
   );
 
   const allocationSnapshot = await getDocs(driverAllocationQuery);

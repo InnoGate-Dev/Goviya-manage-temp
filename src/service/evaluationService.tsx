@@ -15,17 +15,15 @@ export const GetReciveharvest = async () => {
         ...doc.data(),
       };
 
-      const [driver, notification, farmer] = await Promise.all([
+      const [driver, notification] = await Promise.all([
         getDriverById(recivedData.driverId),
         GetHarvestNotificationById(recivedData.notificationDocId),
-        getfarmerdeatailbyId(recivedData.farmerId),
       ]);
 
       return {
         ...recivedData,
         driver,
         notification,
-        farmer,
       };
     }),
   );

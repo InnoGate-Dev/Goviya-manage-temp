@@ -24,6 +24,7 @@ import ProductStockManager from "./pages/stocks";
 import { PendingPickUps } from "./pages/ToPickUp";
 import PendingPayments from "./pages/payment";
 import { AddHarvestToSystem } from "./pages/AddHarvestToSystem";
+import { Evaluation } from "./pages/Evaluation";
 
 const queryClient = new QueryClient();
 
@@ -91,11 +92,21 @@ const App = () => (
               }
             />
             <Route
-              path="/harvest"
+              path="/harvest-system"
               element={
                 <ProtectedRoute>
                   <AppLayout>
                     <AddHarvestToSystem />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/evaluation"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Evaluation />
                   </AppLayout>
                 </ProtectedRoute>
               }

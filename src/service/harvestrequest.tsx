@@ -171,14 +171,20 @@ export const UpdateHarvestNotification = async (
 
 export async function GetHarvestNotificationById(notificationId) {
   try {
+    // console.log("notificationId:", notificationId);
     const docRef = doc(db, "harvest_notification", notificationId);
     const docSnap = await getDoc(docRef);
 
     if (!docSnap.exists()) {
+      console.log("Notification not found");
       throw new Error("Notification not found");
     }
 
     const notificationData = docSnap.data();
+    //  console.log("notificationData:", notificationData);
+    if (notificationData.isSystemAdded === true) {
+      throw new Error("Document is system added and not allowed.");
+    }
 
     // Get farmer details
     let farmerDetails = null;
@@ -196,7 +202,6 @@ export async function GetHarvestNotificationById(notificationId) {
     return {
       ...notificationData,
       farmerDetails,
-      notificationData,
     };
   } catch (error) {
     console.error("Error getting harvest notification by ID:", error);

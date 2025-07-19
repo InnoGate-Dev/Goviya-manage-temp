@@ -17,7 +17,7 @@ interface UserType {
   contact?: string;
   role: "admin" | "supervisor";
   id?: string;
-  createdAt?: Date;
+  createdAt?: string;
   createdby?: string;
   user_id?: string;
   usercategory?: string;
@@ -172,6 +172,35 @@ const UserManagement = () => {
   const handleEditUser = (user: UserType) => {
     setEditUser({ ...user, password: "" });
     setIsEditDialogOpen(true);
+  };
+
+  const FormatDate = (createdAt?: any) => {
+    if (!createdAt) return "-";
+
+    try {
+      let dateObj;
+
+      // If it's a Firestore Timestamp object
+      if (createdAt.seconds) {
+        dateObj = new Date(createdAt.seconds * 1000);
+      } else if (
+        typeof createdAt === "string" ||
+        typeof createdAt === "number"
+      ) {
+        dateObj = new Date(createdAt);
+      } else {
+        return "-";
+      }
+
+      return dateObj.toLocaleString("en-US", {
+        dateStyle: "medium",
+        timeStyle: "medium",
+        timeZone: "Asia/Colombo", // Or use user's timeZone
+      });
+    } catch (error) {
+      console.error("Error formatting date:", error);
+      return "-";
+    }
   };
 
   const handleChangePassword = (user: UserType) => {
@@ -333,9 +362,9 @@ const UserManagement = () => {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Role
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Created By
-                  </th>
+                  </th> */}
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Created At
                   </th>
@@ -376,12 +405,13 @@ const UserManagement = () => {
                           {user.role}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                      {/* <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                         {user.createdby || "-"}
-                      </td>
+                      </td> */}
                       <td className="px-6 py-4 whitespace-nowrap text-gray-900">
-                        {formatDate(user.createdAt)}
+                        {FormatDate(user.createdAt)}
                       </td>
+
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex gap-2">
                           <button

@@ -7,9 +7,9 @@ export const GetAllPendingPickups = async () => {
   try {
     const q = query(
       collection(db, "driver_allocation"),
-      where("status", "==", "Pending Pickup") ||
-        where("status", "==", "On the way"),
+      where("status", "in", ["Pending Pickup", "On the Way"]),
     );
+
     const querySnapshot = await getDocs(q);
     const pendingPickups = [];
 

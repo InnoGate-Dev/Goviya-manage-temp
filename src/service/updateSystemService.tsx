@@ -7,16 +7,15 @@ export const GetAllPickups = async () => {
   try {
     const q = query(
       collection(db, "driver_allocation"),
+      where("isSystemAdded", "==", false),
       where("status", "==", "complete"),
     );
     const querySnapshot = await getDocs(q);
     const pendingPickups = [];
 
-    // Process each document and fetch related data
     const promises = querySnapshot.docs.map(async (doc) => {
       const docData = { id: doc.id, ...doc.data() };
       console.log("Pending pickup data", docData);
-      // Fetch driver and notification data in parallel
       const [driverData, notificationData] = await Promise.all([
         getDriverById(docData.driverId),
         GetHarvestNotificationById(docData.notificationId),

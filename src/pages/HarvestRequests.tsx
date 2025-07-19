@@ -141,6 +141,7 @@ const HarvestRequests = () => {
       // Prepare the update data with raw numeric values
       const harvestNotificationUpdates = {
         status: "Approved",
+        isSystemAdded: false,
         referenceNumber: request.referenceNumber,
         // Update products with price information
         products: request.products.map((product) => ({

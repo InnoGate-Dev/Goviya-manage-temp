@@ -17,9 +17,20 @@ export const getAllProducts = async () => {
   return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 };
 
-export const createProducts = async (data: any) => {
-  const docRef = await addDoc(collection(db, "product_data"), data);
-  CreateStock(docRef.id, 0);
+export const createProducts = async (data: Record<string, unknown>) => {
+  const lowercasedData: Record<string, unknown> = {};
+
+  for (const key in data) {
+    if (Object.prototype.hasOwnProperty.call(data, key)) {
+      const lowerKey = key.toLowerCase();
+      const value = data[key];
+      lowercasedData[lowerKey] =
+        typeof value === "string" ? value.toLowerCase() : value;
+    }
+  }
+
+  const docRef = await addDoc(collection(db, "product_data"), lowercasedData);
+  await CreateStock(docRef.id, 0);
   return docRef.id;
 };
 

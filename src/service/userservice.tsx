@@ -9,6 +9,7 @@ import {
   setDoc,
   query,
   where,
+  getDoc,
 } from "firebase/firestore";
 
 interface User {
@@ -84,29 +85,24 @@ export const getUserByAuthUid = async (uid: string) => {
       throw new Error("Invalid user ID provided");
     }
 
-    console.log("Searching for user with UID:", uid);
+    console.log("Fetching user document with ID:", uid);
 
-    // Query the admin_users collection where user_id matches the auth uid
-    const usersRef = collection(db, "admin_users");
-    console.log(usersRef);
-    const q = query(usersRef, where("id", "==", uid));
-    console.log(q);
-    const querySnapshot = await getDocs(q);
+    // Reference the document directly using the document ID
+    const userRef = doc(db, "admin_users", uid);
+    const userSnap = await getDoc(userRef);
 
-    if (querySnapshot.empty) {
-      throw new Error(`No admin user found with user_id: ${uid}`);
+    if (!userSnap.exists()) {
+      throw new Error(`No admin user found with document ID: ${uid}`);
     }
 
-    // Get the first matching document (assuming user_id is unique)
-    const userDoc = querySnapshot.docs[0];
-    const userData = userDoc.data() as User;
+    const userData = userSnap.data() as User;
 
     return {
-      id: userDoc.id, // Document ID
+      id: userSnap.id,
       email: userData.email,
       name: userData.name,
       role: userData.role,
-      user_id: userData.user_id, // Should match the input uid
+      user_id: userData.user_id,
       usercategory: userData.usercategory,
     };
   } catch (error) {

@@ -1,30 +1,51 @@
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+} from "recharts";
 
 // Sample data for charts
 const monthlyFarmersData = [
-  { month: 'Jan', farmers: 1050, requests: 18 },
-  { month: 'Feb', farmers: 1120, requests: 22 },
-  { month: 'Mar', farmers: 1180, requests: 19 },
-  { month: 'Apr', farmers: 1200, requests: 25 },
-  { month: 'May', farmers: 1230, requests: 20 },
-  { month: 'Jun', farmers: 1247, requests: 23 },
+  { month: "Jan", farmers: 1050, requests: 18 },
+  { month: "Feb", farmers: 1120, requests: 22 },
+  { month: "Mar", farmers: 1180, requests: 19 },
+  { month: "Apr", farmers: 1200, requests: 25 },
+  { month: "May", farmers: 1230, requests: 20 },
+  { month: "Jun", farmers: 1247, requests: 23 },
 ];
 
 const harvestTypeData = [
-  { name: 'Rice', value: 45, color: '#22c55e' },
-  { name: 'Wheat', value: 25, color: '#f59e0b' },
-  { name: 'Corn', value: 20, color: '#3b82f6' },
-  { name: 'Other', value: 10, color: '#8b5cf6' },
+  { name: "Rice", value: 45, color: "#22c55e" },
+  { name: "Wheat", value: 25, color: "#f59e0b" },
+  { name: "Corn", value: 20, color: "#3b82f6" },
+  { name: "Other", value: 10, color: "#8b5cf6" },
 ];
 
 const advertisementData = [
-  { category: 'Equipment', count: 8 },
-  { category: 'Seeds', count: 4 },
-  { category: 'Fertilizer', count: 2 },
-  { category: 'Services', count: 1 },
+  { category: "Equipment", count: 8 },
+  { category: "Seeds", count: 4 },
+  { category: "Fertilizer", count: 2 },
+  { category: "Services", count: 1 },
 ];
 
 const chartConfig = {
@@ -45,7 +66,9 @@ export const DashboardCharts = () => {
       <Card>
         <CardHeader>
           <CardTitle>Farmers Growth Trend</CardTitle>
-          <CardDescription>Monthly farmer registrations and harvest requests</CardDescription>
+          <CardDescription>
+            Monthly farmer registrations and harvest requests
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={chartConfig} className="h-[300px]">
@@ -56,19 +79,19 @@ export const DashboardCharts = () => {
                 <YAxis yAxisId="left" orientation="left" />
                 <YAxis yAxisId="right" orientation="right" />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Line 
+                <Line
                   yAxisId="left"
-                  type="monotone" 
-                  dataKey="farmers" 
-                  stroke="var(--color-farmers)" 
+                  type="monotone"
+                  dataKey="farmers"
+                  stroke="var(--color-farmers)"
                   strokeWidth={2}
                   dot={{ fill: "var(--color-farmers)" }}
                 />
-                <Line 
+                <Line
                   yAxisId="right"
-                  type="monotone" 
-                  dataKey="requests" 
-                  stroke="var(--color-requests)" 
+                  type="monotone"
+                  dataKey="requests"
+                  stroke="var(--color-requests)"
                   strokeWidth={2}
                   dot={{ fill: "var(--color-requests)" }}
                 />
@@ -82,7 +105,9 @@ export const DashboardCharts = () => {
       <Card>
         <CardHeader>
           <CardTitle>Harvest Distribution</CardTitle>
-          <CardDescription>Breakdown of harvest types by percentage</CardDescription>
+          <CardDescription>
+            Breakdown of harvest types by percentage
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={chartConfig} className="h-[300px]">
@@ -93,7 +118,9 @@ export const DashboardCharts = () => {
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ name, percent }) => `${name} ${percent.toFixed(0)}%`}
+                  label={({ name, percent }) =>
+                    `${name} ${percent.toFixed(0)}%`
+                  }
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
@@ -104,31 +131,6 @@ export const DashboardCharts = () => {
                 </Pie>
                 <ChartTooltip content={<ChartTooltipContent />} />
               </PieChart>
-            </ResponsiveContainer>
-          </ChartContainer>
-        </CardContent>
-      </Card>
-
-      {/* Advertisement Categories */}
-      <Card className="md:col-span-2">
-        <CardHeader>
-          <CardTitle>Advertisement Categories</CardTitle>
-          <CardDescription>Distribution of active advertisements by category</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={chartConfig} className="h-[250px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={advertisementData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="category" />
-                <YAxis />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar 
-                  dataKey="count" 
-                  fill="#22c55e"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
             </ResponsiveContainer>
           </ChartContainer>
         </CardContent>

@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
+import { ChartBarInteractive } from "@/components/stoksChart";
 
 const Dashboard = () => {
   const { currentUser } = useAuth();
@@ -22,9 +23,8 @@ const Dashboard = () => {
       </div>
 
       <DashboardStats />
-
+      <ChartBarInteractive />
       <DashboardCharts />
-
       <div className="grid gap-4 md:grid-cols-2"></div>
     </div>
   );

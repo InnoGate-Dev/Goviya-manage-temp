@@ -1,5 +1,4 @@
 import { DashboardStats } from "@/components/DashboardStats";
-import { DashboardCharts } from "@/components/DashboardCharts";
 import {
   Card,
   CardContent,
@@ -24,7 +23,6 @@ const Dashboard = () => {
 
       <DashboardStats />
       <ChartBarInteractive />
-      <DashboardCharts />
       <div className="grid gap-4 md:grid-cols-2"></div>
     </div>
   );

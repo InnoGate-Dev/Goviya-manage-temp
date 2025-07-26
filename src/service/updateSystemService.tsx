@@ -1,5 +1,11 @@
 import { db } from "@/firebase";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import {
+  collection,
+  getDocs,
+  query,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import { GetHarvestNotificationById } from "./harvestrequest";
 import { getDriverById } from "./driverService";
 
@@ -35,6 +41,51 @@ export const GetAllPickups = async () => {
     return pendingPickups;
   } catch (error) {
     console.error("Error in GetAllPendingPickups:", error);
+    throw error;
+  }
+};
+
+const updateStockbyName = async (name: string, amount: number) => {
+  try {
+    const productQuery = query(
+      collection(db, "product_data"),
+      where("name", "==", name),
+    );
+    const productQuerySnapshot = await getDocs(productQuery);
+
+    if (productQuerySnapshot.empty) {
+      throw new Error("No product found with that name");
+    }
+
+    const productDoc = productQuerySnapshot.docs[0];
+    const productId = productDoc.id;
+
+    const stockQuery = query(
+      collection(db, "product_stocks"),
+      where("productId", "==", productId),
+    );
+    const stockQuerySnapshot = await getDocs(stockQuery);
+
+    if (stockQuerySnapshot.empty) {
+      throw new Error("No stock data found for this product");
+    }
+
+    const stockDoc = stockQuerySnapshot.docs[0];
+    const currentStockAmount = stockDoc.data().stockAmount || 0;
+    const newStockAmount = currentStockAmount + amount;
+
+    await updateDoc(stockDoc.ref, {
+      stockAmount: newStockAmount,
+    });
+
+    const updatedStock = {
+      ...stockDoc.data(),
+      stockAmount: newStockAmount,
+    };
+
+    return updatedStock;
+  } catch (error) {
+    console.error("Error in updateStockbyName:", error);
     throw error;
   }
 };

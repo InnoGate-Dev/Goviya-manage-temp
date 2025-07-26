@@ -23,4 +23,40 @@ export async function CalculteTotalAmount(status: string) {
   }
 }
 
-// stocks details
+export async function GetAllProductsStocks() {
+  try {
+    const productQuerySnapshot = await getDocs(collection(db, "product_data"));
+
+    if (productQuerySnapshot.empty) {
+      return [];
+    }
+
+    const productsWithStocks = [];
+
+    for (const productDoc of productQuerySnapshot.docs) {
+      const productData = productDoc.data();
+      const productId = productDoc.id;
+
+      const stockQuery = query(
+        collection(db, "product_stocks"),
+        where("productId", "==", productId),
+      );
+      const stockQuerySnapshot = await getDocs(stockQuery);
+
+      const productWithStock = {
+        id: productId,
+        ...productData,
+        stock: stockQuerySnapshot.empty
+          ? null
+          : stockQuerySnapshot.docs[0].data(),
+      };
+
+      productsWithStocks.push(productWithStock);
+    }
+
+    return productsWithStocks;
+  } catch (error) {
+    console.error("Error in GetAllProductsStocks:", error);
+    throw error;
+  }
+}

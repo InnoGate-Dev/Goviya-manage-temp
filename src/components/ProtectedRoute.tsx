@@ -4,10 +4,16 @@ import { Navigate } from "react-router-dom";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  allowedRoles?: string[]; // Optional role check
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  children,
+  allowedRoles,
+}) => {
   const { currentUser, isLoading } = useAuth();
+
+  const sessionRole = sessionStorage.getItem("user-role");
 
   if (isLoading) {
     return (
@@ -20,8 +26,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     );
   }
 
-  if (!currentUser) {
+  if (!currentUser || !sessionRole) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(sessionRole)) {
+    return <Navigate to="/unauthorized" replace />;
   }
 
   return <>{children}</>;

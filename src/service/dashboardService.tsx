@@ -1,6 +1,3 @@
-//get paid amount
-// get pending payment amount
-
 import { db } from "@/firebase";
 import { collection, getDocs, query, where } from "firebase/firestore";
 
@@ -25,38 +22,69 @@ export async function CalculteTotalAmount(status: string) {
 
 export async function GetAllProductsStocks() {
   try {
-    const productQuerySnapshot = await getDocs(collection(db, "product_data"));
+    //console.log("Fetching products and stock details...");
 
-    if (productQuerySnapshot.empty) {
+    // Get all products
+    //console.log("Getting all products from 'product_data' collection");
+    const productQuerySnapshot = await getDocs(collection(db, "product_data"));
+    // console.log("Products fetched:", productQuerySnapshot.docs.length);
+
+    if (!productQuerySnapshot || productQuerySnapshot.empty) {
+      //   console.log("No products found");
       return [];
     }
 
-    const productsWithStocks = [];
+    // Process products in parallel for better performance
+    // console.log("Processing products in parallel...");
+    const productPromises = productQuerySnapshot.docs.map(
+      async (productDoc) => {
+        const productData = productDoc.data();
+        const productId = productDoc.id;
+        //  console.log(`Processing product: ${productId}`);
 
-    for (const productDoc of productQuerySnapshot.docs) {
-      const productData = productDoc.data();
-      const productId = productDoc.id;
+        try {
+          // Get stock for this product
+          //  console.log(`Getting stock for product: ${productId}`);
+          const stockQuery = query(
+            collection(db, "product_stocks"),
+            where("productId", "==", productId),
+          );
+          const stockQuerySnapshot = await getDocs(stockQuery);
+          // console.log(
+          //   `Stock fetched for product ${productId}:`,
+          //   stockQuerySnapshot.docs.length,
+          // );
 
-      const stockQuery = query(
-        collection(db, "product_stocks"),
-        where("productId", "==", productId),
-      );
-      const stockQuerySnapshot = await getDocs(stockQuery);
+          return {
+            id: productId,
+            ...productData,
+            stock: stockQuerySnapshot.empty
+              ? null
+              : stockQuerySnapshot.docs[0].data(),
+          };
+        } catch (error) {
+          // // console.error(
+          //    `Error fetching stock for product ${productId}:`,
+          //    error,
+          //  );
+          return {
+            id: productId,
+            ...productData,
+            stock: null,
+            error: "Failed to load stock data",
+          };
+        }
+      },
+    );
 
-      const productWithStock = {
-        id: productId,
-        ...productData,
-        stock: stockQuerySnapshot.empty
-          ? null
-          : stockQuerySnapshot.docs[0].data(),
-      };
-
-      productsWithStocks.push(productWithStock);
-    }
-
+    // Wait for all product stock queries to complete
+    // console.log("Waiting for all product stock queries to complete...");
+    const productsWithStocks = await Promise.all(productPromises);
+    //  console.log("All product stock queries completed.");
+    //   console.log(productsWithStocks);
     return productsWithStocks;
   } catch (error) {
-    console.error("Error in GetAllProductsStocks:", error);
-    throw error;
+    // console.error("Error in GetAllProductsStocks:", error);
+    throw new Error("Failed to fetch products and stock data");
   }
 }

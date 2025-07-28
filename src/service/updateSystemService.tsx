@@ -45,7 +45,7 @@ export const GetAllPickups = async () => {
   }
 };
 
-const updateStockbyName = async (name: string, amount: number) => {
+export const UpdateStockbyName = async (name: string, amount: number) => {
   try {
     const productQuery = query(
       collection(db, "product_data"),

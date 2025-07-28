@@ -9,6 +9,7 @@ import {
   query,
   where,
 } from "firebase/firestore";
+import { UpdateStockbyName } from "./updateSystemService";
 
 interface HarvestAmount {
   referenceNumber: string;
@@ -31,6 +32,10 @@ export const AddToSystem = async (data: HarvestAmount) => {
   // Add to Recievd_Harvest collection
   console.log("Data for save :", data);
   await addDoc(collection(db, "Recievd_Harvest"), data);
+
+  for (const product of data.products) {
+    UpdateStockbyName(product.productName, product.actualAmount);
+  }
 
   // ✅ Update `harvest_notification` using document ID
   const notificationRef = doc(

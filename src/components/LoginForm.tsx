@@ -82,14 +82,14 @@ export const LoginForm = () => {
             )}
           </form>
         </CardContent>
-        <div className="flex justify-center">
+        {/* <div className="flex justify-center">
           <p className="text-sm text-gray-600 text-center mt-2">
             Don't have an account?
           </p>
           <Button variant="link" onClick={moveToSignUp}>
             Sign up
           </Button>
-        </div>
+        </div> */}
       </Card>
     </div>
   );

@@ -42,7 +42,6 @@ export const SignUp = () => {
         address,
       });
       navigate("/login");
-      ``;
     } catch (err: any) {
       console.error("Signup failed:", err.message);
       setError("Failed to sign up. Please try again.");

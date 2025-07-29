@@ -26,6 +26,7 @@ import PendingPayments from "./pages/system/payment";
 import { AddHarvestToSystem } from "./pages/system/AddHarvestToSystem";
 import { Evaluation } from "./pages/system/Evaluation";
 import SignUpPage from "./pages/system/SignUp";
+import Index from "./pages/web/Index";
 
 const queryClient = new QueryClient();
 
@@ -51,10 +52,11 @@ const App = () => (
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/" element={<Index />} />
             <Route path="/signup" element={<SignUpPage />} />
             <Route path="/login" element={<Login />} />
             <Route
-              path="/"
+              path="/dashboard"
               element={
                 <ProtectedRoute>
                   <AppLayout>

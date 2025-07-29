@@ -25,6 +25,7 @@ import { PendingPickUps } from "./pages/ToPickUp";
 import PendingPayments from "./pages/payment";
 import { AddHarvestToSystem } from "./pages/AddHarvestToSystem";
 import { Evaluation } from "./pages/Evaluation";
+import SignUpPage from "./pages/SignUp";
 
 const queryClient = new QueryClient();
 
@@ -50,6 +51,7 @@ const App = () => (
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/signup" element={<SignUpPage />} />
             <Route path="/login" element={<Login />} />
             <Route
               path="/"

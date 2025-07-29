@@ -34,6 +34,10 @@ export const LoginForm = () => {
     }
   };
 
+  const moveToSignUp = () => {
+    navigate("/signup");
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-blue-50 p-4">
       <Card className="w-full max-w-md">
@@ -80,6 +84,14 @@ export const LoginForm = () => {
             )}
           </form>
         </CardContent>
+        <div className="flex justify-center">
+          <p className="text-sm text-gray-600 text-center mt-2">
+            Don't have an account?
+          </p>
+          <Button variant="link" onClick={moveToSignUp}>
+            Sign up
+          </Button>
+        </div>
       </Card>
     </div>
   );

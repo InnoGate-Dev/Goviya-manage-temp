@@ -14,7 +14,7 @@ const Navigation = () => {
           {/* Logo */}
           <div className="flex items-center">
             <div className="text-2xl font-bold bg-gradient-to-r from-primary to-primary-light bg-clip-text">
-              SupplyNet
+              SupplyNet LK
             </div>
           </div>
 

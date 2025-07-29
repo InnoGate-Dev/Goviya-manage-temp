@@ -54,26 +54,26 @@ const menuGroups = [
     label: "Farm Operations",
     items: [
       {
-        title: "Farmer Details",
+        title: "Supplier Details",
         url: "/farmers",
         icon: Tractor,
-        description: "Manage farmer profiles",
+        description: "Manage supplier profiles",
       },
       {
-        title: "Add Harvest",
+        title: "Add Products",
         url: "/harvest-system",
         icon: Wheat,
-        description: "Register new harvests",
+        description: "Add newly arrived products",
       },
       {
-        title: "Harvest Requests",
+        title: "Stocks Notifications",
         url: "/harvest-requests",
         icon: Wheat,
         badge: "New",
         description: "Pending harvest notifications",
       },
       {
-        title: "Products",
+        title: "Product Pricing",
         url: "/products",
         icon: Trees,
         adminOnly: true,
@@ -117,7 +117,7 @@ const menuGroups = [
     label: "Financial",
     items: [
       {
-        title: "Harvest Payments",
+        title: "Stock Payments",
         url: "/payment",
         icon: Banknote,
         adminOnly: true,

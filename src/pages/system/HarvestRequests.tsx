@@ -121,7 +121,7 @@ const HarvestRequests = () => {
         );
         setNotifications(notificationsWithRef || []);
       } catch (error) {
-        console.error("Error fetching harvest notifications:", error);
+        console.error("Error fetching notifications:", error);
       } finally {
         setLoading(false);
       }
@@ -268,7 +268,7 @@ const HarvestRequests = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-lg">Loading harvest requests...</div>
+        <div className="text-lg">Loading requests...</div>
       </div>
     );
   }
@@ -276,11 +276,9 @@ const HarvestRequests = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Harvest Notification
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight">Notification</h1>
         <p className="text-muted-foreground">
-          Manage and review harvest notification from farmers.
+          Manage and review notification from farmers.
         </p>
       </div>
 
@@ -348,9 +346,9 @@ const HarvestRequests = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Harvest Notification</CardTitle>
+          <CardTitle>Notification</CardTitle>
           <CardDescription>
-            Review and manage harvest notification from farmers.
+            Review and manage notification from farmers.
           </CardDescription>
         </CardHeader>
         <CardContent>

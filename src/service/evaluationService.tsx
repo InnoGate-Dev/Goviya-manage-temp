@@ -2,7 +2,7 @@ import { db } from "@/firebase";
 import { collection, getDocs, query } from "firebase/firestore";
 import { getDriverById } from "./driverService";
 import { GetHarvestNotificationById } from "./harvestrequest";
-import { getfarmerdeatailbyId } from "./farmerdetail";
+// import { getfarmerdeatailbyId } from "./farmerdetail";
 
 export const GetReciveharvest = async () => {
   const q = query(collection(db, "Recievd_Harvest"));

@@ -27,7 +27,7 @@ export const LoginForm = () => {
     try {
       setError(null); // reset error
       await login(email, password); // ✅ FIXED
-      navigate("/");
+      navigate("/dashboard");
     } catch (err: any) {
       console.error("Login failed:", err.message);
       setError("Invalid email or password");

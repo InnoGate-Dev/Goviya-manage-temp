@@ -182,9 +182,9 @@ export async function GetHarvestNotificationById(notificationId) {
 
     const notificationData = docSnap.data();
     //  console.log("notificationData:", notificationData);
-    if (notificationData.isSystemAdded === true) {
-      throw new Error("Document is system added and not allowed.");
-    }
+    // if (notificationData.isSystemAdded === true) {
+    //   throw new Error("Document is system added and not allowed.");
+    // }
 
     // Get farmer details
     let farmerDetails = null;

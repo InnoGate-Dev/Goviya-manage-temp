@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { getAllFarmerDetail } from "@/service/farmerdetail";
 
-interface FarmerType {
+interface SupplierType {
   id: string;
   name: string;
   email: string;
@@ -31,61 +31,62 @@ interface FarmerType {
   updated_at: string;
 }
 
-const FarmerDetails = () => {
-  const [farmers, setFarmers] = useState<FarmerType[]>([]);
+const SupplierDetails = () => {
+  const [suppliers, setSuppliers] = useState<SupplierType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProvince, setSelectedProvince] = useState("");
 
   useEffect(() => {
-    const fetchFarmers = async () => {
+    const fetchSuppliers = async () => {
       try {
-        const farmerDetails = await getAllFarmerDetail();
+        const supplierDetails = await getAllFarmerDetail();
         // Map the Firebase data to match our component structure
-        const mappedFarmers = farmerDetails.map((farmer: any) => ({
-          id: farmer.id,
-          name: farmer.name || "N/A",
-          email: farmer.email || "N/A",
-          contact_number: farmer.contact_number || "N/A",
-          address: farmer.address || "N/A",
-          district: farmer.district || "N/A",
-          province: farmer.province || "N/A",
-          nic: farmer.nic || "N/A",
-          dob: farmer.dob || "N/A",
-          is_active: farmer.is_active !== undefined ? farmer.is_active : true,
-          location: farmer.location || { latitude: 0, longitude: 0 },
-          uid: farmer.uid || "N/A",
-          auth_provider: farmer.auth_provider || "N/A",
-          created_at: farmer.created_at || "N/A",
-          updated_at: farmer.updated_at || "N/A",
+        const mappedSuppliers = supplierDetails.map((supplier: any) => ({
+          id: supplier.id,
+          name: supplier.name || "N/A",
+          email: supplier.email || "N/A",
+          contact_number: supplier.contact_number || "N/A",
+          address: supplier.address || "N/A",
+          district: supplier.district || "N/A",
+          province: supplier.province || "N/A",
+          nic: supplier.nic || "N/A",
+          dob: supplier.dob || "N/A",
+          is_active:
+            supplier.is_active !== undefined ? supplier.is_active : true,
+          location: supplier.location || { latitude: 0, longitude: 0 },
+          uid: supplier.uid || "N/A",
+          auth_provider: supplier.auth_provider || "N/A",
+          created_at: supplier.created_at || "N/A",
+          updated_at: supplier.updated_at || "N/A",
         }));
-        setFarmers(mappedFarmers);
+        setSuppliers(mappedSuppliers);
         setIsLoading(false);
       } catch (error) {
-        console.error("Error fetching farmers:", error);
+        console.error("Error fetching suppliers:", error);
         setIsLoading(false);
       }
     };
 
-    fetchFarmers();
+    fetchSuppliers();
   }, []);
 
-  // Filter farmers based on search term and province
-  const filteredFarmers = farmers.filter((farmer) => {
+  // Filter suppliers based on search term and province
+  const filteredSuppliers = suppliers.filter((supplier) => {
     const matchesSearch =
-      farmer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      farmer.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      farmer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      farmer.nic.toLowerCase().includes(searchTerm.toLowerCase());
+      supplier.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      supplier.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      supplier.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      supplier.nic.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesProvince =
-      !selectedProvince || farmer.province === selectedProvince;
+      !selectedProvince || supplier.province === selectedProvince;
     return matchesSearch && matchesProvince;
   });
 
   // Get unique provinces for filter
   const provinces = [
     ...new Set(
-      farmers.map((farmer) => farmer.province).filter((p) => p !== "N/A"),
+      suppliers.map((supplier) => supplier.province).filter((p) => p !== "N/A"),
     ),
   ];
 
@@ -124,7 +125,7 @@ const FarmerDetails = () => {
           <div className="animate-pulse">
             <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
           </div>
-          <p className="text-gray-600">Loading farmer details...</p>
+          <p className="text-gray-600">Loading supplier details...</p>
         </div>
       </div>
     );
@@ -136,10 +137,10 @@ const FarmerDetails = () => {
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <Users className="h-8 w-8 text-green-600" />
-          <h1 className="text-3xl font-bold text-gray-900">Farmer Details</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Supplier Details</h1>
         </div>
         <p className="text-gray-600">
-          View all registered farmers and their information.
+          View all registered suppliers and their information.
         </p>
       </div>
 
@@ -151,9 +152,11 @@ const FarmerDetails = () => {
               <Users className="h-6 w-6 text-green-600" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Total Farmers</p>
+              <p className="text-sm font-medium text-gray-600">
+                Total Suppliers
+              </p>
               <p className="text-2xl font-bold text-gray-900">
-                {farmers.length}
+                {suppliers.length}
               </p>
             </div>
           </div>
@@ -166,10 +169,10 @@ const FarmerDetails = () => {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">
-                Active Farmers
+                Active Suppliers
               </p>
               <p className="text-2xl font-bold text-gray-900">
-                {farmers.filter((f) => f.is_active).length}
+                {suppliers.filter((f) => f.is_active).length}
               </p>
             </div>
           </div>
@@ -198,7 +201,7 @@ const FarmerDetails = () => {
               htmlFor="search"
               className="block text-sm font-medium text-gray-700 mb-2"
             >
-              Search Farmers
+              Search Suppliers
             </label>
             <input
               id="search"
@@ -233,14 +236,14 @@ const FarmerDetails = () => {
         </div>
       </div>
 
-      {/* Farmers Table */}
+      {/* Suppliers Table */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
         <div className="p-6 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">
-            Registered Farmers ({filteredFarmers.length})
+            Registered Suppliers ({filteredSuppliers.length})
           </h2>
           <p className="text-gray-600 mt-1">
-            Complete information of all farmers in the system.
+            Complete information of all suppliers in the system.
           </p>
         </div>
 
@@ -249,7 +252,7 @@ const FarmerDetails = () => {
             <thead className="bg-gray-50">
               <tr>
                 <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Farmer Info
+                  Supplier Info
                 </th>
                 <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Contact Details
@@ -269,15 +272,15 @@ const FarmerDetails = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredFarmers.map((farmer) => (
-                <tr key={farmer.id} className="hover:bg-gray-50">
+              {filteredSuppliers.map((supplier) => (
+                <tr key={supplier.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
                       <div className="font-semibold text-gray-900">
-                        {farmer.name}
+                        {supplier.name}
                       </div>
                       <div className="text-sm text-gray-500">
-                        ID: {farmer.id}
+                        ID: {supplier.id}
                       </div>
                     </div>
                   </td>
@@ -285,11 +288,11 @@ const FarmerDetails = () => {
                     <div className="space-y-1">
                       <div className="flex items-center text-sm text-gray-900">
                         <Mail className="h-4 w-4 text-gray-400 mr-2" />
-                        {farmer.email}
+                        {supplier.email}
                       </div>
                       <div className="flex items-center text-sm text-gray-900">
                         <Phone className="h-4 w-4 text-gray-400 mr-2" />
-                        {farmer.contact_number}
+                        {supplier.contact_number}
                       </div>
                     </div>
                   </td>
@@ -298,21 +301,21 @@ const FarmerDetails = () => {
                       <div className="flex items-center text-sm text-gray-900">
                         <Home className="h-4 w-4 text-gray-400 mr-2" />
                         <div>
-                          <div>{farmer.district}</div>
+                          <div>{supplier.district}</div>
                           <div className="text-xs text-gray-500">
-                            {farmer.province}
+                            {supplier.province}
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center text-sm text-gray-600">
                         <MapPin className="h-4 w-4 text-gray-400 mr-2" />
                         <div className="text-xs">
-                          <div>{farmer.address}</div>
-                          {farmer.location.latitude !== 0 &&
-                            farmer.location.longitude !== 0 && (
+                          <div>{supplier.address}</div>
+                          {supplier.location.latitude !== 0 &&
+                            supplier.location.longitude !== 0 && (
                               <div className="text-gray-400">
-                                {farmer.location.latitude.toFixed(6)},{" "}
-                                {farmer.location.longitude.toFixed(6)}
+                                {supplier.location.latitude.toFixed(6)},{" "}
+                                {supplier.location.longitude.toFixed(6)}
                               </div>
                             )}
                         </div>
@@ -323,11 +326,11 @@ const FarmerDetails = () => {
                     <div className="space-y-1">
                       <div className="flex items-center text-sm text-gray-900">
                         <CreditCard className="h-4 w-4 text-gray-400 mr-2" />
-                        {farmer.nic}
+                        {supplier.nic}
                       </div>
                       <div className="flex items-center text-sm text-gray-600">
                         <Calendar className="h-4 w-4 text-gray-400 mr-2" />
-                        {formatDate(farmer.dob)}
+                        {formatDate(supplier.dob)}
                       </div>
                     </div>
                   </td>
@@ -335,27 +338,27 @@ const FarmerDetails = () => {
                     <div className="space-y-1 text-xs">
                       <div className="text-gray-600">
                         <span className="font-medium">Auth:</span>{" "}
-                        {farmer.auth_provider}
+                        {supplier.auth_provider}
                       </div>
                       <div className="text-gray-600">
                         <span className="font-medium">Created:</span>{" "}
-                        {formatTimestamp(farmer.created_at)}
+                        {formatTimestamp(supplier.created_at)}
                       </div>
                       <div className="text-gray-600">
                         <span className="font-medium">Updated:</span>{" "}
-                        {formatTimestamp(farmer.updated_at)}
+                        {formatTimestamp(supplier.updated_at)}
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
                       className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                        farmer.is_active
+                        supplier.is_active
                           ? "bg-green-100 text-green-800"
                           : "bg-red-100 text-red-800"
                       }`}
                     >
-                      {farmer.is_active ? "Active" : "Inactive"}
+                      {supplier.is_active ? "Active" : "Inactive"}
                     </span>
                   </td>
                 </tr>
@@ -364,11 +367,11 @@ const FarmerDetails = () => {
           </table>
         </div>
 
-        {filteredFarmers.length === 0 && (
+        {filteredSuppliers.length === 0 && (
           <div className="text-center py-8">
             <Users className="h-12 w-12 text-gray-300 mx-auto mb-4" />
             <p className="text-gray-500">
-              No farmers found matching your criteria.
+              No suppliers found matching your criteria.
             </p>
           </div>
         )}
@@ -377,4 +380,4 @@ const FarmerDetails = () => {
   );
 };
 
-export default FarmerDetails;
+export default SupplierDetails;

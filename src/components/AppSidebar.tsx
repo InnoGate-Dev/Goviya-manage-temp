@@ -44,14 +44,14 @@ const menuGroups = [
     items: [
       {
         title: "Dashboard",
-        url: "/",
+        url: "/dashboard",
         icon: BarChart3,
         description: "Main analytics view",
       },
     ],
   },
   {
-    label: "Farm Operations",
+    label: "Suppiler Operations",
     items: [
       {
         title: "Supplier Details",
@@ -60,7 +60,7 @@ const menuGroups = [
         description: "Manage supplier profiles",
       },
       {
-        title: "Add Products",
+        title: "Add to system",
         url: "/harvest-system",
         icon: Wheat,
         description: "Add newly arrived products",
@@ -364,14 +364,14 @@ export function AppSidebar() {
 
         {/* Action Buttons */}
         <div className="space-y-2">
-          <Button
+          {/* <Button
             variant="ghost"
             size="sm"
             className="w-full justify-start text-slate-600 hover:text-slate-800 hover:bg-slate-100"
           >
             <Settings className="h-4 w-4 mr-2" />
             Settings
-          </Button>
+          </Button> */}
 
           <Button
             variant="outline"

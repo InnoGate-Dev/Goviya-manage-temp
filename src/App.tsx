@@ -7,30 +7,32 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppSidebar } from "@/components/AppSidebar";
-import Dashboard from "./pages/Dashboard";
-import UserManagement from "./pages/UserManagement";
-import Messages from "./pages/Messages";
-import Advertisements from "./pages/Advertisements";
-import HarvestRequests from "./pages/HarvestRequests";
-import Login from "./pages/Login";
-import NotFound from "./pages/NotFound";
-import DriverManagement from "./pages/Driver";
-import ProductManagement from "./pages/productDetail";
-import FarmerDetails from "./pages/Farmerdetail";
-import { DriverAllocationHarvestRequests } from "./pages/DriverAllocation";
-import Helpdesk from "./pages/Helpdesk";
-import FarmerBankDetails from "./pages/farmerBankdetail";
-import ProductStockManager from "./pages/stocks";
-import { PendingPickUps } from "./pages/ToPickUp";
-import PendingPayments from "./pages/payment";
-import { AddHarvestToSystem } from "./pages/AddHarvestToSystem";
-import { Evaluation } from "./pages/Evaluation";
+import Dashboard from "./pages/system/Dashboard";
+import UserManagement from "./pages/system/UserManagement";
+import Messages from "./pages/system/Messages";
+import Advertisements from "./pages/system/Advertisements";
+import HarvestRequests from "./pages/system/HarvestRequests";
+import Login from "./pages/system/Login";
+import NotFound from "./pages/system/NotFound";
+import DriverManagement from "./pages/system/Driver";
+import ProductManagement from "./pages/system/productDetail";
+import FarmerDetails from "./pages/system/Farmerdetail";
+import { DriverAllocationHarvestRequests } from "./pages/system/DriverAllocation";
+import Helpdesk from "./pages/system/Helpdesk";
+import FarmerBankDetails from "./pages/system/farmerBankdetail";
+import ProductStockManager from "./pages/system/stocks";
+import { PendingPickUps } from "./pages/system/ToPickUp";
+import PendingPayments from "./pages/system/payment";
+import { AddHarvestToSystem } from "./pages/system/AddHarvestToSystem";
+import { Evaluation } from "./pages/system/Evaluation";
+import SignUpPage from "./pages/system/SignUp";
+import Index from "./pages/web/Index";
 
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => (
   <SidebarProvider>
-    <div className="min-h-screen flex w-full">
+    <div className="min-h-screen flex w-full p-6">
       <AppSidebar />
       <main className="flex-1 flex flex-col">
         <header className="border-b px-6 py-3 bg-background">
@@ -50,9 +52,11 @@ const App = () => (
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/signup" element={<SignUpPage />} />
             <Route path="/login" element={<Login />} />
             <Route
-              path="/"
+              path="/dashboard"
               element={
                 <ProtectedRoute>
                   <AppLayout>

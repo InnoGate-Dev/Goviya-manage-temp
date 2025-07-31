@@ -27,11 +27,15 @@ export const LoginForm = () => {
     try {
       setError(null); // reset error
       await login(email, password); // ✅ FIXED
-      navigate("/");
+      navigate("/dashboard");
     } catch (err: any) {
       console.error("Login failed:", err.message);
       setError("Invalid email or password");
     }
+  };
+
+  const moveToSignUp = () => {
+    navigate("/signup");
   };
 
   return (
@@ -41,10 +45,8 @@ export const LoginForm = () => {
           <div className="mx-auto h-12 w-12 bg-green-600 rounded-lg flex items-center justify-center mb-4">
             <User className="h-6 w-6 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold">
-            Farm Management System
-          </CardTitle>
-          <CardDescription>Sign in to access the dashboard</CardDescription>
+          <CardTitle className="text-2xl font-bold">SupplyNet LK</CardTitle>
+          <CardDescription>Login to access the dashboard</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -80,6 +82,14 @@ export const LoginForm = () => {
             )}
           </form>
         </CardContent>
+        {/* <div className="flex justify-center">
+          <p className="text-sm text-gray-600 text-center mt-2">
+            Don't have an account?
+          </p>
+          <Button variant="link" onClick={moveToSignUp}>
+            Sign up
+          </Button>
+        </div> */}
       </Card>
     </div>
   );

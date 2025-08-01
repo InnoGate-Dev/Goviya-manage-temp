@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+terraform/.terraform/providers/registry.terraform.io/hashicorp/google/6.46.0/linux_amd64
+terraform/.terraform.lock.hcl

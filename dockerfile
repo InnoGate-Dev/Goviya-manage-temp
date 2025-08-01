@@ -1,14 +1,12 @@
-# Build stage
-FROM node:18-alpine as builder
+# Dockerfile
+FROM node:18 AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
 COPY . .
-RUN npm run build
+RUN npm install && npm run build
 
-# Serve stage
-FROM nginx:stable-alpine
-COPY --from=builder /app/build /usr/share/nginx/html
+FROM nginx:alpine
+COPY --from=build /app/build /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-EXPOSE 80
+
+EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]

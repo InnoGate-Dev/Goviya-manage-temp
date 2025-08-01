@@ -36,4 +36,4 @@ README.md
 coverage
 .nyc_output
 .vscode
-terraform
+terraform/.terraform

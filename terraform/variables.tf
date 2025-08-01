@@ -1,7 +1,12 @@
-variable "project_id" {}
-variable "region" {
-  default = "us-central1"
+variable "project_id" {
+  description = "GCP Project ID"
 }
-variable "service_name" {
-  default = "react-app"
+
+variable "region" {
+  default     = "us-central1"
+  description = "GCP region"
+}
+
+variable "image" {
+  description = "Docker image to deploy"
 }

@@ -1,0 +1,39 @@
+name: Deploy to Cloud Run
+
+on:
+  push:
+    branches: [main]
+
+env:
+  PROJECT_ID: your-gcp-project-id
+  REGION: us-central1
+  REPO_NAME: react-app-repo
+  SERVICE_NAME: react-app
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Authenticate with GCP
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+
+      - name: Configure Docker
+        run: gcloud auth configure-docker ${REGION}-docker.pkg.dev
+
+      - name: Build Docker image
+        run: |
+          docker build -t ${REGION}-docker.pkg.dev/$PROJECT_ID/$REPO_NAME/react-app .
+          docker push ${REGION}-docker.pkg.dev/$PROJECT_ID/$REPO_NAME/react-app
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v1
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          image: ${REGION}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPO_NAME }}/react-app
+          region: ${{ env.REGION }}

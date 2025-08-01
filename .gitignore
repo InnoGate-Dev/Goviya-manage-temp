@@ -25,3 +25,14 @@ dist-ssr
 
 terraform/.terraform/providers/registry.terraform.io/hashicorp/google/6.46.0/linux_amd64
 terraform/.terraform.lock.hcl
+
+node_modules
+npm-debug.log
+.git
+.gitignore
+README.md
+.env
+.nyc_output
+coverage
+.nyc_output
+.vscode

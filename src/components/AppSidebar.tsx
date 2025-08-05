@@ -226,10 +226,6 @@ export function AppSidebar() {
 
         {/* Quick Stats/Notifications */}
         <div className="mt-4 flex gap-2">
-          {/* <div className="flex items-center gap-1 text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded-full">
-            <Bell className="h-3 w-3" />
-            <span>5 alerts</span>
-          </div> */}
           <div className="flex items-center gap-1 text-xs text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
             <span className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse"></span>
             <span>Online</span>
@@ -364,15 +360,6 @@ export function AppSidebar() {
 
         {/* Action Buttons */}
         <div className="space-y-2">
-          {/* <Button
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start text-slate-600 hover:text-slate-800 hover:bg-slate-100"
-          >
-            <Settings className="h-4 w-4 mr-2" />
-            Settings
-          </Button> */}
-
           <Button
             variant="outline"
             size="sm"

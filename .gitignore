@@ -37,3 +37,11 @@ coverage
 .nyc_output
 .vscode
 terraform/.terraform
+firebase.json
+.firebaserc
+src/firebase.ts
+.env
+*.tfstate
+*.tfstate.backup
+*.json
+.fuse_hidden*

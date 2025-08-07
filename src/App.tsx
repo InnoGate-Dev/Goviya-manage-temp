@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,6 +8,18 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppSidebar } from "@/components/AppSidebar";
+import { db } from "@/firebase";
+import {
+  collection,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
+} from "firebase/firestore";
+import {
+  showHarvestNotificationToast,
+  showSystemNotificationToast,
+} from "./utils/notificationToast";
 import Dashboard from "./pages/system/Dashboard";
 import UserManagement from "./pages/system/UserManagement";
 import Messages from "./pages/system/Messages";
@@ -30,6 +42,7 @@ import SignUpPage from "./pages/system/SignUp";
 import Index from "./pages/web/Index";
 import { useNotification } from "./hooks/useNotification";
 import NotificationModal from "./components/notificationpopup";
+import ToastTest from "./components/ToastTest";
 import { Bell } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -38,10 +51,12 @@ const AppLayout = ({
   children,
   showNotifications,
   setShowNotifications,
+  unreadCount,
 }: {
   children: React.ReactNode;
   showNotifications: boolean;
   setShowNotifications: React.Dispatch<React.SetStateAction<boolean>>;
+  unreadCount: number;
 }) => (
   <SidebarProvider>
     <div className="min-h-screen flex w-full p-6">
@@ -54,7 +69,11 @@ const AppLayout = ({
             className="relative text-gray-600 hover:text-black"
           >
             <Bell className="w-6 h-6" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center px-1 animate-pulse">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
           </button>
         </header>
         <div className="flex-1 p-6">{children}</div>
@@ -73,12 +92,58 @@ const App = () => {
   useNotification();
 
   const [showNotifications, setShowNotifications] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Listen for unread notifications
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      query(
+        collection(db, "admin_notification"),
+        where("isRead", "==", false),
+        orderBy("timestamp", "desc"),
+      ),
+      (snapshot) => {
+        const newUnreadCount = snapshot.docs.length;
+
+        // Show toast for new notifications (only when count increases)
+        if (newUnreadCount > unreadCount && unreadCount > 0) {
+          const newNotifications = snapshot.docs.slice(
+            0,
+            newUnreadCount - unreadCount,
+          );
+          newNotifications.forEach((doc) => {
+            const data = doc.data();
+            const title = data.title || "New Notification";
+            const body = data.body || "You have a new notification";
+            const notificationType = data.type || "system";
+
+            // Show appropriate toast based on notification type
+            if (notificationType === "harvest_notification") {
+              showHarvestNotificationToast({
+                title: title.replace("🌾 ", ""),
+                message: body,
+                farmerName: data.farmerName,
+                location: data.location,
+              });
+            } else {
+              showSystemNotificationToast(title, body);
+            }
+          });
+        }
+
+        setUnreadCount(newUnreadCount);
+      },
+    );
+
+    return () => unsubscribe();
+  }, [unreadCount]);
 
   const withLayout = (Component: React.ReactNode) => (
     <ProtectedRoute>
       <AppLayout
         showNotifications={showNotifications}
         setShowNotifications={setShowNotifications}
+        unreadCount={unreadCount}
       >
         {Component}
       </AppLayout>

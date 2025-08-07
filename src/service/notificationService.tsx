@@ -7,27 +7,32 @@ import {
   getDocs,
   updateDoc,
   writeBatch,
+  addDoc,
 } from "firebase/firestore";
 
-export const addFCMToken = async (token: string, docId: string) => {
+export const addFCMToken = async (token: string, docId: string | null) => {
   try {
-    const docRef = doc(db, "admin_data", docId);
+    if (!docId) {
+      throw new Error("Document ID is required");
+    }
+
+    const docRef = doc(db, "admin_users", docId);
     const docSnap = await getDoc(docRef);
 
     if (!docSnap.exists()) {
       console.error("Document not found:", docId);
-      return; // Or throw new Error("Document not found");
+      throw new Error("Admin user document not found");
     }
-
-    //  console.log("Document data:", docSnap.data());
 
     await updateDoc(docRef, {
       fcm_token: token,
+      token_updated_at: new Date().toISOString(),
     });
 
-    console.log("FCM token updated successfully.");
+    console.log("FCM token updated successfully for user:", docId);
   } catch (error) {
     console.error("Error adding FCM token:", error);
+    throw error;
   }
 };
 
@@ -88,5 +93,22 @@ export const getAllNotifications = async () => {
   } catch (error) {
     console.error("Error getting notifications:", error);
     return [];
+  }
+};
+
+// Function to send a test notification
+export const sendTestNotification = async () => {
+  try {
+    const testNotification = {
+      title: "Test Notification",
+      message: "This is a test notification to verify the system is working.",
+      timestamp: new Date().toISOString(),
+    };
+
+    await addDoc(collection(db, "harvest_notification"), testNotification);
+    console.log("Test notification sent successfully");
+  } catch (error) {
+    console.error("Error sending test notification:", error);
+    throw error;
   }
 };

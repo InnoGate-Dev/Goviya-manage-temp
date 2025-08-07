@@ -18,9 +18,10 @@ export const firebaseConfig = {
   messagingSenderId: "539897832847",
   appId: "1:539897832847:web:2762adc45b2482edd497fa",
   measurementId: "G-Q9XKGNMG9C",
-  // vapidkey:
-  //   "BArs_hZIbxOk5II2aU7oZmZliDvZZWyWyDun8TlRnsb5TXuauIWhcI8lLF35EMx1LTsuTj383-1apO4aa0gvVjM",
 };
+
+export const vapidKey =
+  "BArs_hZIbxOk5II2aU7oZmZliDvZZWyWyDun8TlRnsb5TXuauIWhcI8lLF35EMx1LTsuTj383-1apO4aa0gvVjM";
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);

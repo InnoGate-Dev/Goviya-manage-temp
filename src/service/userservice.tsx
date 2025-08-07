@@ -45,7 +45,7 @@ export const getAllUsers = async () => {
       return { id: doc.id, ...cleanedData };
     });
   } catch (error) {
-    console.error("Error getting all users:", error);
+    // console.error("Error getting all users:", error);
     throw new Error("Failed to get all users");
   }
 };
@@ -85,7 +85,7 @@ export const getUserByAuthUid = async (uid: string) => {
       throw new Error("Invalid user ID provided");
     }
 
-    console.log("Fetching user document with ID:", uid);
+    // console.log("Fetching user document with ID:", uid);
 
     // Reference the document directly using the document ID
     const userRef = doc(db, "admin_users", uid);
@@ -119,7 +119,7 @@ export const updateUser = async (id: string, userData: Partial<User>) => {
     await updateDoc(doc(db, "admin_users", id), userData);
     return true;
   } catch (error) {
-    console.error("Error updating user:", error);
+    //console.error("Error updating user:", error);
     throw new Error("Failed to update user");
   }
 };
@@ -129,7 +129,7 @@ export const deleteUser = async (id: string) => {
     await deleteDoc(doc(db, "admin_users", id));
     return true;
   } catch (error) {
-    console.error("Error deleting user:", error);
+    //console.error("Error deleting user:", error);
     throw new Error("Failed to delete user");
   }
 };

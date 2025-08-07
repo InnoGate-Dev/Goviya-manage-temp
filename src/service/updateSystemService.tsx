@@ -21,7 +21,7 @@ export const GetAllPickups = async () => {
 
     const promises = querySnapshot.docs.map(async (doc) => {
       const docData = { id: doc.id, ...doc.data() };
-      console.log("Pending pickup data", docData);
+      //console.log("Pending pickup data", docData);
       const [driverData, notificationData] = await Promise.all([
         getDriverById(docData.driverId),
         GetHarvestNotificationById(docData.notificationId),

@@ -10,7 +10,9 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+
 export const firebaseConfig = {
+
   apiKey: "AIzaSyBPEzuccZLID9Yn_nPMMUaMmUte7gt_2dk",
   authDomain: "goviya-99c13.firebaseapp.com",
   projectId: "goviya-99c13",

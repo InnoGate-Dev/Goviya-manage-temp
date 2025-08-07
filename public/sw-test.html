@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Worker Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 5px solid;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+        .warning {
+            background-color: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+        .log {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Service Worker Debug Tool</h1>
+        <p>This page helps debug service worker registration issues.</p>
+
+        <div id="status-container"></div>
+
+        <div class="controls">
+            <button onclick="testServiceWorker()">Test Service Worker</button>
+            <button onclick="testFirebaseScripts()">Test Firebase Scripts</button>
+            <button onclick="clearLogs()">Clear Logs</button>
+            <button onclick="unregisterSW()">Unregister SW</button>
+        </div>
+
+        <h3>Console Logs:</h3>
+        <pre id="logs" class="log"></pre>
+    </div>
+
+    <script>
+        const logsElement = document.getElementById('logs');
+        const statusContainer = document.getElementById('status-container');
+
+        function addStatus(message, type = 'info') {
+            const statusDiv = document.createElement('div');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            statusContainer.appendChild(statusDiv);
+        }
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}\n`;
+            logsElement.textContent += logEntry;
+            logsElement.scrollTop = logsElement.scrollHeight;
+            console.log(message);
+        }
+
+        function clearLogs() {
+            logsElement.textContent = '';
+            statusContainer.innerHTML = '';
+        }
+
+        async function testServiceWorker() {
+            log('🚀 Testing Service Worker registration...');
+
+            if (!('serviceWorker' in navigator)) {
+                log('❌ Service Workers not supported', 'error');
+                addStatus('Service Workers not supported in this browser', 'error');
+                return;
+            }
+
+            try {
+                // First, let's check if the file exists
+                log('📄 Checking if firebase-messaging-sw.js exists...');
+                const response = await fetch('/firebase-messaging-sw.js');
+                if (!response.ok) {
+                    throw new Error(`Service worker file not found: ${response.status}`);
+                }
+                log('✅ Service worker file exists');
+
+                // Try to get the content to check for syntax issues
+                const content = await response.text();
+                log(`📝 Service worker file size: ${content.length} characters`);
+
+                if (content.includes('importScripts')) {
+                    log('✅ Service worker contains importScripts');
+                } else {
+                    log('⚠️ Service worker missing importScripts', 'warning');
+                }
+
+                if (content.includes('firebase.initializeApp')) {
+                    log('✅ Service worker contains Firebase initialization');
+                } else {
+                    log('⚠️ Service worker missing Firebase initialization', 'warning');
+                }
+
+                // Now try to register
+                log('🔧 Registering service worker...');
+                const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+                    scope: '/'
+                });
+
+                log('✅ Service worker registered successfully!');
+                log(`Service worker scope: ${registration.scope}`);
+                addStatus('Service Worker registered successfully!', 'success');
+
+                // Check registration state
+                if (registration.installing) {
+                    log('⏳ Service worker is installing...');
+                } else if (registration.waiting) {
+                    log('⏳ Service worker is waiting...');
+                } else if (registration.active) {
+                    log('✅ Service worker is active');
+                }
+
+            } catch (error) {
+                log(`❌ Service worker registration failed: ${error.message}`, 'error');
+                addStatus(`Service Worker registration failed: ${error.message}`, 'error');
+
+                // Provide specific help based on error type
+                if (error.message.includes('script evaluation failed')) {
+                    addStatus('This usually means there\'s a syntax error in the service worker file', 'error');
+                } else if (error.message.includes('network error')) {
+                    addStatus('Network error - check if the file path is correct', 'error');
+                }
+            }
+        }
+
+        async function testFirebaseScripts() {
+            log('🔥 Testing Firebase script loading...');
+
+            const scripts = [
+                'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js',
+                'https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js'
+            ];
+
+            for (const scriptUrl of scripts) {
+                try {
+                    const response = await fetch(scriptUrl, { method: 'HEAD' });
+                    if (response.ok) {
+                        log(`✅ ${scriptUrl} - OK (${response.status})`);
+                    } else {
+                        log(`❌ ${scriptUrl} - Failed (${response.status})`, 'error');
+                    }
+                } catch (error) {
+                    log(`❌ ${scriptUrl} - Network error: ${error.message}`, 'error');
+                }
+            }
+        }
+
+        async function unregisterSW() {
+            log('🗑️ Unregistering service workers...');
+
+            if (!('serviceWorker' in navigator)) {
+                log('❌ Service Workers not supported');
+                return;
+            }
+
+            try {
+                const registrations = await navigator.serviceWorker.getRegistrations();
+                for (const registration of registrations) {
+                    await registration.unregister();
+                    log(`✅ Unregistered service worker: ${registration.scope}`);
+                }
+                addStatus('All service workers unregistered', 'success');
+            } catch (error) {
+                log(`❌ Error unregistering service workers: ${error.message}`, 'error');
+                addStatus(`Error unregistering: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-run basic checks on load
+        window.addEventListener('load', () => {
+            log('🌐 Page loaded, running basic checks...');
+
+            // Check browser support
+            if ('serviceWorker' in navigator) {
+                log('✅ Service Worker support: YES');
+                addStatus('Service Worker support detected', 'success');
+            } else {
+                log('❌ Service Worker support: NO');
+                addStatus('Service Worker not supported', 'error');
+            }
+
+            if ('Notification' in window) {
+                log('✅ Notification support: YES');
+                log(`Notification permission: ${Notification.permission}`);
+            } else {
+                log('❌ Notification support: NO');
+            }
+
+            // Check existing registrations
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(registrations => {
+                    log(`📋 Found ${registrations.length} existing service worker registrations`);
+                    registrations.forEach((reg, index) => {
+                        log(`   ${index + 1}. Scope: ${reg.scope}`);
+                        log(`      State: ${reg.active ? 'active' : 'inactive'}`);
+                    });
+                });
+            }
+        });
+
+        // Listen for service worker messages
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', event => {
+                log(`📨 Message from service worker: ${JSON.stringify(event.data)}`);
+            });
+        }
+    </script>
+</body>
+</html>

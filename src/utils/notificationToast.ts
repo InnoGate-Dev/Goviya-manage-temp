@@ -11,8 +11,11 @@ import {
 const playNotificationSound = () => {
   try {
     // Create a simple beep sound using Web Audio API
-    const audioContext = new (window.AudioContext ||
-      (window as any).webkitAudioContext)();
+    const AudioContext =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof window.AudioContext })
+        .webkitAudioContext;
+    const audioContext = new AudioContext();
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
 
@@ -40,20 +43,13 @@ export interface NotificationData {
   actionUrl?: string;
   actionLabel?: string;
   duration?: number;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
 }
 
 export const showNotificationToast = (notification: NotificationData) => {
   // Play notification sound
   playNotificationSound();
-  const {
-    title,
-    message,
-    type = "info",
-    actionUrl,
-    actionLabel = "View",
-    duration = 6000,
-  } = notification;
+  const { title, message, type = "info", duration = 6000 } = notification;
 
   // Get appropriate icon and styling based on notification type
   const getNotificationConfig = (notificationType: string) => {
@@ -80,7 +76,7 @@ export const showNotificationToast = (notification: NotificationData) => {
         };
       default:
         return {
-          icon: "📬",
+          icon: "🌾",
           className: "bg-gray-50 border-gray-200",
         };
     }
@@ -94,18 +90,6 @@ export const showNotificationToast = (notification: NotificationData) => {
     duration,
     icon: config.icon,
     className: config.className,
-    action: actionUrl
-      ? {
-          label: actionLabel,
-          onClick: () => {
-            if (actionUrl.startsWith("http")) {
-              window.open(actionUrl, "_blank");
-            } else {
-              window.location.href = actionUrl;
-            }
-          },
-        }
-      : undefined,
   });
 };
 
@@ -123,8 +107,6 @@ export const showHarvestNotificationToast = (data: {
     title: `🌾 ${data.title}`,
     message: enhancedMessage,
     type: "harvest",
-    actionUrl: "/harvest-requests",
-    actionLabel: "View Harvest",
     duration: 8000,
   });
 };
@@ -134,8 +116,7 @@ export const showSystemNotificationToast = (title: string, message: string) => {
     title: `🔧 ${title}`,
     message,
     type: "system",
-    actionUrl: "/dashboard",
-    actionLabel: "Go to Dashboard",
+    duration: 6000,
   });
 };
 
@@ -158,7 +139,14 @@ export const showWarningToast = (title: string, message: string) => {
 };
 
 // Enhanced notification handler for FCM messages
-export const handleFCMNotification = (payload: any) => {
+export const handleFCMNotification = (payload: {
+  notification?: {
+    title?: string;
+    body?: string;
+    icon?: string;
+  };
+  data?: Record<string, string>;
+}) => {
   const title = payload.notification?.title || "New Notification";
   const body = payload.notification?.body || "You have a new message";
   const notificationType = payload.data?.type || "info";
@@ -205,8 +193,6 @@ export const handleFCMNotification = (payload: any) => {
         title,
         message: body,
         type: "info",
-        actionUrl: "/dashboard",
-        actionLabel: "View",
       });
       break;
   }

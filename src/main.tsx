@@ -28,7 +28,7 @@ if ("serviceWorker" in navigator) {
         { scope: "/" },
       );
 
-      console.log("✅ Firebase Service Worker registered:", registration);
+      //console.log("✅ Firebase Service Worker registered:", registration);
 
       // Wait for service worker to be ready
       await navigator.serviceWorker.ready;
@@ -38,23 +38,46 @@ if ("serviceWorker" in navigator) {
 
       // Handle foreground messages
       onMessage(messaging, (payload) => {
-        console.log("📨 Foreground message received:", payload);
+        // console.log("📨 Foreground message received:", payload);
 
         // Use enhanced toast notification system
         handleFCMNotification(payload);
       });
     } catch (error) {
-      console.error("❌ Service Worker registration failed:", error);
+      // console.error("❌ Service Worker registration failed:", error);
 
       if (error.message.includes("script evaluation failed")) {
-        console.error("💡 Syntax error in service worker file");
+        //  console.error("💡 Syntax error in service worker file");
       } else if (error.message.includes("network error")) {
-        console.error("💡 Network error - check file path and connection");
+        // console.error("💡 Network error - check file path and connection");
       }
     }
   });
 } else {
   console.warn("⚠️ Service workers not supported");
+}
+
+// Listen for messages from service worker (background notification clicks)
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    // console.log("📨 Message from service worker:", event.data);
+
+    if (event.data?.type === "BACKGROUND_NOTIFICATION_CLICKED") {
+      const notificationData = event.data.data;
+      // console.log("🔔 Background notification was clicked:", notificationData);
+
+      // Show toast notification when user clicks background notification
+      import("./utils/notificationToast").then(({ handleFCMNotification }) => {
+        handleFCMNotification({
+          notification: {
+            title: "Notification Opened",
+            body: "You opened a background notification",
+          },
+          data: notificationData,
+        });
+      });
+    }
+  });
 }
 
 // Mount the app

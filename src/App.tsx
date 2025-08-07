@@ -207,6 +207,7 @@ const App = () => {
                 path="/harvest-requests"
                 element={withLayout(<HarvestRequests />)}
               />
+              <Route path="/toast-test" element={withLayout(<ToastTest />)} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

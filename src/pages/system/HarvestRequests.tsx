@@ -47,7 +47,7 @@ import {
   UpdateHarvestNotification,
   UpdateHarvestNotificationStatus,
 } from "@/service/harvestrequest";
-import { generateReferenceNumber } from "../../util/referanceNumGen";
+import { generateReferenceNumber } from "../../utils/referanceNumGen";
 
 // Enhanced Product interface to include price details
 interface Product {

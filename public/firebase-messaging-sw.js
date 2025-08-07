@@ -44,18 +44,29 @@ try {
           ...payload.data,
           url: payload.data?.url || "/",
           timestamp: Date.now(),
+          type: payload.data?.type || "info",
+          farmerName: payload.data?.farmerName,
+          location: payload.data?.location,
+          notificationId: payload.data?.notificationId,
         },
-        requireInteraction: true,
+        requireInteraction: payload.data?.type === "harvest_notification",
         actions: [
           {
             action: "open",
-            title: "Open App",
+            title:
+              payload.data?.type === "harvest_notification"
+                ? "View Harvest"
+                : "Open App",
           },
           {
             action: "close",
             title: "Close",
           },
         ],
+        vibrate:
+          payload.data?.type === "harvest_notification"
+            ? [200, 100, 200]
+            : [100],
       };
 
       return self.registration.showNotification(
@@ -92,6 +103,11 @@ self.addEventListener("notificationclick", (event) => {
         // Check if there's already a window open
         for (const client of clientList) {
           if (client.url.includes(self.location.origin) && "focus" in client) {
+            // Send notification data to the client for toast display
+            client.postMessage({
+              type: "BACKGROUND_NOTIFICATION_CLICKED",
+              data: event.notification.data,
+            });
             return client.focus();
           }
         }
